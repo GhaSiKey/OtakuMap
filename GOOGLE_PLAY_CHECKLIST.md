@@ -31,9 +31,8 @@
 - **相关文件**: `app/build.gradle.kts`
 
 ### 4. 敏感数据安全
-- [ ] 将 Bearer Token 从代码中移除，改用 BuildConfig 或后端代理
-- **问题位置**: `app/src/main/java/com/gaoshiqi/otakumap/data/api/NextClient.kt:16`
-- **当前代码**: `private const val bearerToken = "YjkgiGyCUlS6XAXetMUrCulh6Q7yuW3rI8Y4SEOG"`
+- [x] 移除 Bangumi Next Bearer Token（1.6.0）：trending / comments 为公开接口，无需认证
+- [ ] 在 https://next.bgm.tv/demo/access-token 撤销曾经泄露的旧 Token（Git 历史中仍可见）
 
 ---
 
@@ -127,7 +126,7 @@
 
 | 问题 | 严重程度 | 位置 |
 |------|---------|------|
-| Bearer Token 硬编码 | 高 | `NextClient.kt:16` |
+| Bearer Token 硬编码 | 已移除（需撤销旧 Token） | `NextClient.kt` |
 | 允许 HTTP 明文流量 | 高 | `AndroidManifest.xml:17` |
 | 代码未混淆 | 中 | `build.gradle.kts` |
 | 备份规则未配置 | 低 | `backup_rules.xml` |
