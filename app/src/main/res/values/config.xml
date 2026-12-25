@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        隐私政策公开地址，设置页「隐私政策」与 Google Play Console 需填写同一地址。
+        必须是无需登录即可访问的页面（例如 GitHub Pages）。内容来源：docs/PRIVACY_POLICY_EN.md。
+        TODO(发版前): 替换为实际发布地址。
+    -->
+    <string name="privacy_policy_url" translatable="false">https://ghasikey.github.io/BangumiAPP/privacy-policy</string>
+</resources>

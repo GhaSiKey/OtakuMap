@@ -1,8 +1,10 @@
 package com.gaoshiqi.otakumap.homepage
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -75,6 +77,10 @@ class SettingsFragment : Fragment() {
             }
         }
 
+        binding.btnPrivacyPolicy.setOnClickListener {
+            openPrivacyPolicy()
+        }
+
         binding.btnAbout.setOnClickListener {
             handleAboutClick()
         }
@@ -123,6 +129,15 @@ class SettingsFragment : Fragment() {
     private fun showToast(message: String, duration: Int = Toast.LENGTH_SHORT) {
         currentToast?.cancel()
         currentToast = Toast.makeText(requireContext(), message, duration).also { it.show() }
+    }
+
+    private fun openPrivacyPolicy() {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_policy_url)))
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            showToast(getString(R.string.privacy_policy_open_failed))
+        }
     }
 
     override fun onDestroyView() {

@@ -143,6 +143,8 @@
     <string name="settings_feedback_message">感谢您的反馈！请通过应用商店或官方渠道联系我们</string>
     <string name="developer_mode_enabled">开发者模式已开启</string>
     <string name="developer_mode_remaining">再点击 %d 次进入开发者模式</string>
+    <string name="settings_privacy_policy">隐私政策</string>
+    <string name="privacy_policy_open_failed">无法打开隐私政策，请安装浏览器</string>
 
     <!-- BangumiTodayActivity -->
     <string name="loading_text">正在加载...</string>

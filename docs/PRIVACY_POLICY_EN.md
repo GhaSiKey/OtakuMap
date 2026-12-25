@@ -1,112 +1,108 @@
 # Privacy Policy
 
-**Last Updated: December 6, 2025**
+**Last Updated: December 25, 2026**
 
-"OtakuMap" (also known as "圣地巡礼", hereinafter referred to as "the App") is developed and maintained by an individual developer. We respect and protect user privacy. This Privacy Policy explains how we collect, use, and protect your information.
+"OtakuMap" (also known as "圣地巡礼", hereinafter "the App") is developed and maintained by an individual developer. This Privacy Policy explains what information the App processes, why, and the choices you have.
 
-By using this App, you agree to the terms of this Privacy Policy.
-
----
-
-## 1. Information We Collect
-
-### 1.1 Location Information
-
-- **What we collect**: Your device's geographic location (precise or approximate)
-- **Purpose**: To display your current location on the pilgrimage map and show distances to anime locations
-- **How we collect**: Only when you actively use the map feature and grant location permission
-- **Storage**: Location data is used temporarily during app usage only. **It is NOT saved or uploaded to any server.**
-
-### 1.2 Local Favorites Data
-
-- **What we collect**: Information about anime and locations you bookmark (anime ID, name, cover image URL, bookmark time, location coordinates, etc.)
-- **Purpose**: To provide you with bookmark and management features
-- **Storage**: All bookmark data is stored **locally on your device only** and is NOT uploaded to any server.
-
-### 1.3 Network Request Data
-
-- **Data sources**: The App retrieves anime and location information from the following public third-party APIs:
-  - Bangumi (bgm.tv)
-  - Anitabi (anitabi.cn)
-- **Note**: We only retrieve publicly available anime information. **We do NOT collect or upload any personal user information.**
+The App does not require an account. We do not operate our own servers and we do not sell your information.
 
 ---
 
-## 2. How We Use Information
+## 1. Information Stored on Your Device
 
-The information we collect is used only for the following purposes:
+The following data is created by your use of the App and is stored **only in the App's private storage on your device**. We do not upload it to any server operated by us.
 
-1. **Provide core features**: Display anime information, pilgrimage maps, bookmark management
-2. **Improve user experience**: Show nearby pilgrimage spots on the map based on your location
-3. **Local data storage**: Save your bookmarks for future use
+| Data | Contents | Purpose |
+|------|----------|---------|
+| Anime bookmarks | Anime ID, title, cover image URL, bookmark time, watch status and progress | Bookmark and watch-status management |
+| Saved locations | Location name, coordinates, scene image URL, related anime, episode | Saved pilgrimage spots |
+| Search history | Keywords you searched (up to 25) | Quick re-search |
+| Recently viewed | Anime you opened recently (up to 20) | Quick access to recent anime |
+| Photos | Comparison photos you take and the original camera images | Pilgrimage photo feature |
 
----
+You can delete bookmarks, saved locations, search history and photos within the App at any time. Uninstalling the App deletes all of this data from the device.
 
-## 3. Information Sharing and Disclosure
-
-**We do NOT sell, trade, or otherwise transfer your information to third parties.**
-
-The App uses the following third-party services:
-
-| Service | Purpose | Privacy Policy |
-|---------|---------|----------------|
-| Google Maps SDK | Map display functionality | [Google Privacy Policy](https://policies.google.com/privacy) |
+**Device backup:** If Android backup is enabled on your device, Android may include the App's data in your Google account backup and restore it to a new device. This is handled by Android and Google, not by us. You can turn it off in your device settings.
 
 ---
 
-## 4. Data Security
+## 2. Device Permissions
 
-We take the following measures to protect your data:
+| Permission | When it is requested | Use |
+|------------|----------------------|-----|
+| Camera | Only when you open the comparison camera | Taking pilgrimage photos. Images are kept in the App's private storage and saved to your gallery only when you choose to |
+| Photos / storage | When you pick an image from your gallery, or save a photo to it (Android 9 and below) | Composing a comparison image or saving a photo. On newer Android versions the system photo picker is used, which only shares the image you pick |
+| Internet | Always | Loading anime and location data |
 
-- All network requests use HTTPS encrypted transmission
-- User data is stored locally on the device only, not uploaded to servers
-- The App does not require user registration or login, and does not collect account information
-
----
-
-## 5. Data Retention and Deletion
-
-- **Local data**: You can delete bookmarked anime and locations at any time within the App
-- **Complete deletion**: Uninstalling the App will delete all locally stored data
-- **Location data**: Not retained; only temporarily accessed during use
+The App does **not** request access to your location. Map pages show pilgrimage spots; they do not track where you are.
 
 ---
 
-## 6. Your Rights
+## 3. Third-Party Services
 
-You have the following rights regarding your data:
+The App connects to the following third-party services. When it does, these services receive standard network information such as your IP address and device/app details, and process it under their own privacy policies.
 
-- **Right to access**: View all your bookmarked anime and location information
-- **Right to delete**: Delete your bookmark data at any time
-- **Right to withdraw consent**: Revoke location permission in system settings at any time
+| Service | Purpose | Data involved | Privacy policy |
+|---------|---------|---------------|----------------|
+| Bangumi (bgm.tv) | Anime information, rankings, schedules, comments | Requests for public anime data; no account information | [bgm.tv](https://bgm.tv/) |
+| Anitabi (anitabi.cn) | Anime pilgrimage locations and scene images | Requests for public location data | [anitabi.cn](https://anitabi.cn/) |
+| Google Maps SDK | Displaying maps and pilgrimage spots | Map tile requests, coordinates of the spots being shown | [Google Privacy Policy](https://policies.google.com/privacy) |
+| Firebase Crashlytics (Google) | Diagnosing crashes | Crash reports: stack traces, device model, OS version, app version, the screen open at the time of the crash, and an installation identifier | [Firebase Privacy](https://firebase.google.com/support/privacy) |
+| Firebase Analytics (Google) | Understanding how the App is used, to improve it | Usage events, screen views, device and app information, approximate region derived from IP, and an app instance identifier | [Firebase Privacy](https://firebase.google.com/support/privacy) |
+
+Firebase data is processed by Google on our behalf. It is not used to identify you personally and is not used for advertising. Google retains Crashlytics reports for up to 90 days and Analytics data according to the retention settings of the project (no longer than 14 months).
+
+---
+
+## 4. How We Use Information
+
+We use the information described above only to:
+
+1. Provide the App's features (anime information, maps, bookmarks, photos).
+2. Fix crashes and improve stability.
+3. Understand which features are used, to improve the App.
+
+We do not sell, rent or share your information with third parties for their own marketing.
+
+---
+
+## 5. Data Security
+
+- Network requests to Bangumi, Anitabi, Google and Firebase use encrypted HTTPS connections.
+- Data on your device is stored in the App's private storage, which other apps cannot access.
+- The App does not collect account credentials.
+
+---
+
+## 6. Your Rights and Choices
+
+Depending on where you live (for example under the EU/UK GDPR or California law), you may have the right to access, correct, delete or object to the processing of your personal data.
+
+- **On-device data:** you can view and delete it in the App, or remove it all by uninstalling.
+- **Permissions:** you can revoke camera and photo permissions in your device settings at any time.
+- **Firebase data:** the data is linked to an installation identifier, not to your name or account. Uninstalling the App resets this identifier. To request deletion of data already collected, contact us at the address below.
+
+The legal basis for processing crash and usage data is our legitimate interest in keeping the App working and improving it.
 
 ---
 
 ## 7. Children's Privacy
 
-This App is not directed at children under the age of 13. We do not knowingly collect personal information from children under 13. If you are a parent or guardian and discover that your child has provided us with personal information, please contact us, and we will take steps to delete such information.
+The App is not directed at children under 13 (or the equivalent minimum age in your country). We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, please contact us and we will delete it.
 
 ---
 
-## 8. Changes to This Privacy Policy
+## 8. Changes to This Policy
 
-We may update this Privacy Policy from time to time. Updated policies will be posted on this page with an updated "Last Updated" date. We recommend that you review this Privacy Policy periodically for any changes.
+We may update this Privacy Policy. Changes are posted on this page with a new "Last Updated" date.
 
 ---
 
-## 9. Contact Us
-
-If you have any questions or suggestions about this Privacy Policy, please contact us:
+## 9. Contact
 
 - **Email**: gaoshiqi@bilibili.com
-- **GitHub**: [Project Repository]
+- **GitHub**: https://github.com/GhaSiKey/BangumiAPP
 
 ---
 
-## 10. Governing Law
-
-This Privacy Policy is governed by and construed in accordance with the laws of the People's Republic of China.
-
----
-
-*This Privacy Policy is effective as of December 6, 2025.*
+*This Privacy Policy is effective as of December 25, 2026.*

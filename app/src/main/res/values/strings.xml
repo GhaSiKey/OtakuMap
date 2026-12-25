@@ -144,6 +144,8 @@
     <string name="settings_feedback_message">Thank you for your feedback! Please contact us through the app store or official channels</string>
     <string name="developer_mode_enabled">Developer mode enabled</string>
     <string name="developer_mode_remaining">Tap %d more times to enable developer mode</string>
+    <string name="settings_privacy_policy">Privacy Policy</string>
+    <string name="privacy_policy_open_failed">Unable to open the privacy policy. Please install a web browser.</string>
 
     <!-- BangumiTodayActivity -->
     <string name="loading_text">Loading...</string>
