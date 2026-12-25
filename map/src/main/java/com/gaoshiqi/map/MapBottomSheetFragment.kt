@@ -1,5 +1,6 @@
 package com.gaoshiqi.map
 
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -12,7 +13,6 @@ import com.gaoshiqi.camera.ComparisonPhotoData
 import com.gaoshiqi.map.data.LitePoint
 import com.gaoshiqi.map.databinding.FragmentMapBottomSheetBinding
 import com.gaoshiqi.map.utils.GoogleMapUtils
-import com.gaoshiqi.map.utils.LitePointHolder
 import com.gaoshiqi.room.SavedPointEntity
 import com.gaoshiqi.room.SavedPointRepository
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -55,9 +55,13 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
         arguments?.let { args ->
             location = LatLng(args.getDouble(ARG_LAT), args.getDouble(ARG_LNG))
             name = args.getString(ARG_NAME)
+            litePoint = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                args.getParcelable(ARG_POINT, LitePoint::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                args.getParcelable(ARG_POINT)
+            }
         }
-        // 从 Holder 获取完整的 LitePoint（取后自动清除）
-        litePoint = LitePointHolder.getAndClear()
     }
 
     override fun onCreateView(
@@ -72,7 +76,7 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.tvTitle.text = name ?: ""
+        binding.tvTitle.text = name ?: getString(com.gaoshiqi.map.R.string.unnamed_point)
 
         setupOpenMapsButton()
         setupCameraButton()
@@ -109,10 +113,13 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
         }
 
         binding.btnCamera.setOnClickListener {
+            // ComparisonPhotoData 要求名称非空；Anitabi 存在无名称点位，番剧名也可能尚未加载
             val data = ComparisonPhotoData(
                 referenceImageUrl = point.image,
-                pointName = point.displayName(),
-                subjectName = point.subjectName,
+                pointName = point.displayName(getString(com.gaoshiqi.map.R.string.unnamed_point)),
+                subjectName = point.subjectName.ifBlank {
+                    getString(com.gaoshiqi.map.R.string.unknown_subject)
+                },
                 subjectCover = point.subjectCover,
                 episode = point.ep,
                 lat = point.lat(),
@@ -131,8 +138,8 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
             return
         }
 
-        // 检查是否已收藏
-        lifecycleScope.launch {
+        // 检查是否已收藏（绑定 View 生命周期，弹窗关闭后自动取消）
+        viewLifecycleOwner.lifecycleScope.launch {
             isSaved = repository.isSaved(point.subjectId, point.id)
             updateSaveButtonState()
         }
@@ -146,9 +153,11 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
     private fun toggleSaveState() {
         val point = litePoint ?: return
 
+        // 写库不应被关闭弹窗打断，使用 Fragment 的 lifecycleScope；所有 View 访问都判空
         lifecycleScope.launch {
             isSaveOperating = true
-            binding.btnSave.isEnabled = false
+            _binding?.btnSave?.isEnabled = false
+            val appContext = requireContext().applicationContext
 
             try {
                 if (isSaved) {
@@ -156,7 +165,7 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
                     val id = SavedPointEntity.generateId(point.subjectId, point.id)
                     repository.removePointById(id)
                     isSaved = false
-                    Toast.makeText(requireContext(), com.gaoshiqi.map.R.string.point_unsaved, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(appContext, com.gaoshiqi.map.R.string.point_unsaved, Toast.LENGTH_SHORT).show()
                 } else {
                     // 添加收藏
                     val entity = SavedPointEntity(
@@ -175,27 +184,29 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
                     )
                     repository.savePoint(entity)
                     isSaved = true
-                    Toast.makeText(requireContext(), com.gaoshiqi.map.R.string.point_saved, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(appContext, com.gaoshiqi.map.R.string.point_saved, Toast.LENGTH_SHORT).show()
                 }
                 updateSaveButtonState()
             } catch (e: Exception) {
-                Toast.makeText(requireContext(), com.gaoshiqi.map.R.string.point_save_failed, Toast.LENGTH_SHORT).show()
+                Toast.makeText(appContext, com.gaoshiqi.map.R.string.point_save_failed, Toast.LENGTH_SHORT).show()
             } finally {
                 isSaveOperating = false
-                binding.btnSave.isEnabled = true
+                _binding?.btnSave?.isEnabled = true
             }
         }
     }
 
     private fun updateSaveButtonState() {
-        binding.btnSave.setImageResource(
+        _binding?.btnSave?.setImageResource(
             if (isSaved) com.gaoshiqi.map.R.drawable.ic_bookmark_filled
             else com.gaoshiqi.map.R.drawable.ic_bookmark_border
         )
     }
 
     override fun onMapReady(googleMap: GoogleMap) {
-        binding.loadingContainer.visibility = View.GONE
+        // 地图回调可能晚于 onDestroyView 到达
+        val b = _binding ?: return
+        b.loadingContainer.visibility = View.GONE
 
         location?.let {
             googleMap.addMarker(
@@ -241,6 +252,7 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
         private const val ARG_LAT = "latitude"
         private const val ARG_LNG = "longitude"
         private const val ARG_NAME = "name"
+        private const val ARG_POINT = "point"
 
         /**
          * 显示地图弹窗（简单模式，无收藏功能）
@@ -259,19 +271,18 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
         }
 
         /**
-         * 显示地图弹窗（完整模式，支持收藏功能）
+         * 显示地图弹窗（完整模式，支持收藏功能）。
+         * 完整点位放在 arguments 中，弹窗重建（旋转、进程恢复）后仍可收藏和拍照。
          */
         fun show(fragmentManager: FragmentManager, point: LitePoint) {
             if (fragmentManager.findFragmentByTag(TAG) != null) return
-
-            // 通过 Holder 传递完整数据
-            LitePointHolder.set(point)
 
             val fragment = MapBottomSheetFragment().apply {
                 arguments = Bundle().apply {
                     putDouble(ARG_LAT, point.lat())
                     putDouble(ARG_LNG, point.lng())
-                    putString(ARG_NAME, point.displayName())
+                    putString(ARG_NAME, point.displayName().ifBlank { null })
+                    putParcelable(ARG_POINT, point)
                 }
             }
             fragment.show(fragmentManager, TAG)

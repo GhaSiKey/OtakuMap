@@ -15,4 +15,6 @@
     <string name="map_view_street">Street View</string>
     <string name="map_locate_geo">Locate geo</string>
     <string name="back">Back</string>
+    <string name="unnamed_point">Unnamed location</string>
+    <string name="unknown_subject">Unknown anime</string>
 </resources>

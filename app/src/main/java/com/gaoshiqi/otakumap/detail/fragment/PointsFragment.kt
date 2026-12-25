@@ -1,6 +1,5 @@
 package com.gaoshiqi.otakumap.detail.fragment
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -17,7 +16,6 @@ import com.gaoshiqi.map.MapActivity
 import com.google.android.material.chip.Chip
 import com.gaoshiqi.map.MapBottomSheetFragment
 import com.gaoshiqi.map.data.LitePoint
-import com.gaoshiqi.map.utils.PointListSingleton
 
 /**
  * Created by gaoshiqi
@@ -51,6 +49,7 @@ class PointsFragment: Fragment() {
         ViewModelProvider(requireActivity())[BangumiPointsViewModel::class.java]
     }
     private var pointList: List<LitePoint> ?= null
+    private var renderedEpisodes: List<String>? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -90,6 +89,7 @@ class PointsFragment: Fragment() {
                         return@observe
                     }
                     hideLoading()
+                    // 同一批点位可能因番剧信息晚到再发布一次，列表内容不变，滚动位置保持
                     mAdapter.updateList(state.data)
                     mBinding.fabMap.show()
                     mBinding.episodeScrollView.visibility = View.VISIBLE
@@ -106,11 +106,9 @@ class PointsFragment: Fragment() {
         }
 
         mBinding.fabMap.setOnClickListener {
-            if (pointList.isNullOrEmpty()) return@setOnClickListener
-            PointListSingleton.setPointList(pointList!!)
-
-            val intent = Intent(requireContext(), MapActivity::class.java)
-            startActivity(intent)
+            val points = pointList
+            if (points.isNullOrEmpty()) return@setOnClickListener
+            MapActivity.start(requireContext(), points)
         }
     }
 
@@ -132,6 +130,9 @@ class PointsFragment: Fragment() {
     private fun updateEpisodeChips() {
         val episodes = mViewModel.getEpisodeList()
         if (episodes.isEmpty()) return
+        // 番剧信息晚到时会再次发布同一批点位，集数未变就不重建 Chip，避免列表被滚回顶部
+        if (episodes == renderedEpisodes) return
+        renderedEpisodes = episodes
 
         mBinding.chipGroupEpisodes.removeAllViews()
 

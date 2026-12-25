@@ -1,7 +1,10 @@
 package com.gaoshiqi.map
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
@@ -12,7 +15,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.gaoshiqi.map.data.LitePoint
 import com.gaoshiqi.map.databinding.ActivityMapsBinding
-import com.gaoshiqi.map.utils.PointListSingleton
 import com.gaoshiqi.map.widget.CustomInfoView
 import com.gaoshiqi.map.widget.LitePointAdapter
 import com.gaoshiqi.room.SavedPointEntity
@@ -30,12 +32,30 @@ import kotlin.math.abs
 
 class MapActivity : AppCompatActivity(), OnMapReadyCallback {
 
+    companion object {
+        private const val EXTRA_POINTS = "extra_points"
+        private const val STATE_CURRENT_POSITION = "state_current_position"
+
+        /**
+         * 打开全屏地图。点位通过 Intent 传递，系统会在配置变化和进程恢复时自动保留。
+         * 单番剧点位通常在百条以内（约 20 KB），远低于 Binder 事务上限。
+         */
+        fun start(context: Context, points: List<LitePoint>) {
+            val intent = Intent(context, MapActivity::class.java).apply {
+                putParcelableArrayListExtra(EXTRA_POINTS, ArrayList(points))
+            }
+            context.startActivity(intent)
+        }
+    }
+
     private var mMap: GoogleMap? = null
     private lateinit var mBinding: ActivityMapsBinding
-    private var mPoints: List<LitePoint>? = null
-    private val mMarkers = mutableListOf<Marker>()
-    private val mMarkerImageMap = mutableMapOf<Int, String>()
+    private var mPoints: List<LitePoint> = emptyList()
+
+    // key 为 mPoints 中的下标（与 ViewPager 位置一致）。坐标无效的点位没有 Marker。
+    private val mMarkersByPosition = mutableMapOf<Int, Marker>()
     private var mAdapter: LitePointAdapter? = null
+    private var mCurrentPosition = 0
 
     private val repository: SavedPointRepository by lazy {
         SavedPointRepository(this)
@@ -58,11 +78,16 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
             insets
         }
 
+        mPoints = readPoints()
+        if (mPoints.isEmpty()) {
+            finish()
+            return
+        }
+        mCurrentPosition = (savedInstanceState?.getInt(STATE_CURRENT_POSITION) ?: 0)
+            .coerceIn(0, mPoints.lastIndex)
+
         val mapFragment = supportFragmentManager.findFragmentById(R.id.map) as SupportMapFragment
         mapFragment.getMapAsync(this)
-
-        mPoints = PointListSingleton.getPointList()
-        PointListSingleton.clear()
 
         // 初始化集数颜色映射
         initEpisodeColorMap()
@@ -73,9 +98,23 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
         loadBookmarkStates()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_CURRENT_POSITION, mCurrentPosition)
+    }
+
+    private fun readPoints(): List<LitePoint> {
+        val points = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableArrayListExtra(EXTRA_POINTS, LitePoint::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableArrayListExtra(EXTRA_POINTS)
+        }
+        return points.orEmpty()
+    }
+
     private fun setupViewPager() {
-        val points = mPoints ?: return
-        val adapter = LitePointAdapter(points)
+        val adapter = LitePointAdapter(mPoints)
         mAdapter = adapter
 
         adapter.onBookmarkClick = { point, position ->
@@ -87,9 +126,11 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
 
         mBinding.viewPager.adapter = adapter
         mBinding.viewPager.offscreenPageLimit = 1
+        mBinding.viewPager.setCurrentItem(mCurrentPosition, false)
         mBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
+                mCurrentPosition = position
                 highlightMarker(position)
             }
         })
@@ -114,32 +155,29 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
 
         setupInfoWindowAdapter(googleMap)
 
-        mPoints?.forEachIndexed { index, point ->
-            val geo = point.geo
-            if (geo.size == 2) {
-                val marker = googleMap.addMarker(
-                    MarkerOptions()
-                        .position(LatLng(geo[0], geo[1]))
-                        .title(point.displayName())
-                        .snippet(point.subjectName)
-                        .icon(BitmapDescriptorFactory.defaultMarker(getMarkerHueByEpisode(point.ep)))
-                        .alpha(0.6f)
-                )
-                marker?.let {
-                    it.tag = index
-                    mMarkers.add(it)
-                    mMarkerImageMap[index] = point.image
-                }
+        val unnamed = getString(R.string.unnamed_point)
+        mMarkersByPosition.clear()
+        mPoints.forEachIndexed { index, point ->
+            if (!point.hasValidGeo()) return@forEachIndexed
+            val marker = googleMap.addMarker(
+                MarkerOptions()
+                    .position(LatLng(point.lat(), point.lng()))
+                    .title(point.displayName(unnamed))
+                    .snippet(point.subjectName)
+                    .icon(BitmapDescriptorFactory.defaultMarker(getMarkerHueByEpisode(point.ep)))
+                    .alpha(0.6f)
+            )
+            marker?.let {
+                // tag 存点位在 mPoints 中的下标，点击 Marker 时用它定位 ViewPager
+                it.tag = index
+                mMarkersByPosition[index] = it
             }
         }
 
-        highlightMarker(0)
+        highlightMarker(mBinding.viewPager.currentItem)
 
         googleMap.setOnMarkerClickListener { marker ->
-            val position = marker.tag as? Int
-            position?.let {
-                mBinding.viewPager.currentItem = it
-            }
+            (marker.tag as? Int)?.let { mBinding.viewPager.currentItem = it }
             true
         }
     }
@@ -149,22 +187,26 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
         googleMap.setInfoWindowAdapter(object : GoogleMap.InfoWindowAdapter {
             override fun getInfoWindow(marker: Marker): View? = null
             override fun getInfoContents(marker: Marker): View {
-                val index = marker.tag as? Int
-                val imageUrl = index?.let { mMarkerImageMap[it] }
+                val imageUrl = (marker.tag as? Int)?.let { mPoints.getOrNull(it)?.image }
                 customInfoView.setMarker(marker, imageUrl)
                 return customInfoView
             }
         })
     }
 
+    /**
+     * 高亮 ViewPager 当前点位对应的 Marker。
+     * [position] 是 mPoints 下标；该点位坐标无效时没有 Marker，只取消其他高亮。
+     */
     private fun highlightMarker(position: Int) {
-        mMarkers.forEach { it.alpha = 0.6f }
-        if (position < mMarkers.size) {
-            val marker = mMarkers[position]
-            marker.alpha = 1.0f
-            mMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(marker.position, 15f))
-            marker.showInfoWindow()
+        mMarkersByPosition.values.forEach {
+            it.alpha = 0.6f
+            it.hideInfoWindow()
         }
+        val marker = mMarkersByPosition[position] ?: return
+        marker.alpha = 1.0f
+        mMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(marker.position, 15f))
+        marker.showInfoWindow()
     }
 
     private fun getMarkerHue(index: Int): Float {
@@ -188,10 +230,8 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
      * 收集所有不同的集数，按顺序分配颜色索引
      */
     private fun initEpisodeColorMap() {
-        val points = mPoints ?: return
-
         // 收集所有不同的集数，使用 normalizeEpisode 统一格式
-        val episodes = points.map { normalizeEpisode(it.ep) }.distinct()
+        val episodes = mPoints.map { normalizeEpisode(it.ep) }.distinct()
 
         // 按集数排序：数字集数按数值排序，"其他"排最后
         val sortedEpisodes = episodes.sortedWith(compareBy {
@@ -229,9 +269,8 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
     }
 
     private fun loadBookmarkStates() {
-        val points = mPoints ?: return
         lifecycleScope.launch {
-            points.forEachIndexed { index, point ->
+            mPoints.forEachIndexed { index, point ->
                 if (point.subjectId != 0) {
                     savedStates[index] = repository.isSaved(point.subjectId, point.id)
                 }
@@ -277,4 +316,3 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
         }
     }
 }
-

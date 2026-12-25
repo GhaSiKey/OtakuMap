@@ -104,7 +104,9 @@ class BangumiPointAdapter(
 
         fun bind(point: LitePoint) {
             pointImage.loadCover(point.image, R.drawable.placeholder_landscape)
-            pointName.text = point.name
+            pointName.text = point.name.ifBlank {
+                itemView.context.getString(com.gaoshiqi.map.R.string.unnamed_point)
+            }
             pointId.text = "ID: " + point.id
             setEpAndTimeText(pointEp, point.ep, point.s)
 

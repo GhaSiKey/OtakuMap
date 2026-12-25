@@ -66,12 +66,17 @@ import com.gaoshiqi.room.SavedPointEntity
 private const val ASPECT_RATIO_16_9 = 16f / 9f
 
 /**
- * 将 SavedPointEntity 转换为 ComparisonPhotoData
+ * 将 SavedPointEntity 转换为 ComparisonPhotoData。
+ * ComparisonPhotoData 要求名称非空，历史收藏可能存入了空的地点名或番剧名，需要兜底。
  */
-private fun SavedPointEntity.toComparisonPhotoData() = ComparisonPhotoData(
+private fun SavedPointEntity.toComparisonPhotoData(context: Context) = ComparisonPhotoData(
     referenceImageUrl = pointImage,
-    pointName = pointNameCn.ifBlank { pointName },
-    subjectName = subjectName,
+    pointName = pointNameCn.ifBlank { pointName }.ifBlank {
+        context.getString(com.gaoshiqi.map.R.string.unnamed_point)
+    },
+    subjectName = subjectName.ifBlank {
+        context.getString(com.gaoshiqi.map.R.string.unknown_subject)
+    },
     subjectCover = subjectCover,
     episode = episode,
     lat = lat,
@@ -105,7 +110,7 @@ class SavedPointPickerActivity : ComponentActivity() {
                         onPointSelected = { point ->
                             ComparisonCameraModule.startCamera(
                                 context = this,
-                                data = point.toComparisonPhotoData()
+                                data = point.toComparisonPhotoData(this)
                             )
                         },
                         onOpenGallery = {

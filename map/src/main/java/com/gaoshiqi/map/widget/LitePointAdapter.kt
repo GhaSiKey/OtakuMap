@@ -29,7 +29,8 @@ class LitePointAdapter(
 
         fun bind(litePoint: LitePoint, position: Int) {
             binding.itemCover.loadCover(litePoint.image, R.drawable.placeholder_landscape)
-            binding.itemTitle.text = litePoint.displayName()
+            val unnamed = binding.root.context.getString(R.string.unnamed_point)
+            binding.itemTitle.text = litePoint.displayName(unnamed)
 
             // 设置集数角标
             setupEpisodeBadge(litePoint)

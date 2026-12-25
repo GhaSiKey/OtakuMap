@@ -13,40 +13,59 @@ import kotlinx.coroutines.launch
  * on 2025/6/22 21:07
  * email: gaoshiqi@bilibili.com
  */
-class BangumiPointsViewModel: ViewModel() {
+class BangumiPointsViewModel(
+    // 可注入以便单元测试；默认请求 Anitabi。ViewModelProvider 使用无参构造。
+    private val fetchPoints: suspend (Int) -> List<LitePoint>
+): ViewModel() {
+
+    constructor() : this({ id -> AnitabiClient.instance.getSubjectPoints(id) })
+
     private val _state = MutableLiveData<BangumiPointsState>(null)
     val state = _state
 
-    // 番剧信息，用于绑定到 LitePoint
+    // 番剧信息由详情接口提供，点位由 Anitabi 提供。两个请求并行，返回顺序不确定。
+    // 先保存原始点位，任一方到达时都重新组合并发布，确保最终点位带上番剧名和封面。
     private var subjectId: Int = 0
     private var subjectName: String = ""
     private var subjectCover: String = ""
+    private var rawPoints: List<LitePoint>? = null
+    private var loadingSubjectId: Int = 0
 
-    /** 设置番剧信息，在加载地点前调用 */
+    /**
+     * 设置番剧信息（详情接口成功后调用）。
+     * 可以在 [loadPoints] 之前或之后调用；若点位已加载，会用新信息重新发布。
+     */
     fun setSubjectInfo(id: Int, name: String, cover: String) {
         subjectId = id
         subjectName = name
         subjectCover = cover
+        rawPoints?.let { publish(it) }
     }
 
     fun loadPoints(subjectId: Int) {
-        this.subjectId = subjectId
+        // ViewPager 重建 Fragment 时会再次调用，已有数据或正在加载时不重复请求
+        if (loadingSubjectId == subjectId && _state.value !is BangumiPointsState.ERROR) return
+        loadingSubjectId = subjectId
+        if (this.subjectId == 0) this.subjectId = subjectId
         _state.value = BangumiPointsState.LOADING
         viewModelScope.launch {
             try {
-                val result = AnitabiClient.instance.getSubjectPoints(subjectId)
-                // 绑定番剧信息到每个 LitePoint
-                result.forEach { point ->
-                    point.subjectId = this@BangumiPointsViewModel.subjectId
-                    point.subjectName = subjectName
-                    point.subjectCover = subjectCover
-                }
-                val processedItems = handlePoints(result)
-                _state.value = BangumiPointsState.SUCCESS(processedItems)
+                val result = fetchPoints(subjectId)
+                rawPoints = result
+                publish(result)
             } catch (e: Exception) {
+                loadingSubjectId = 0
                 _state.value = BangumiPointsState.ERROR("加载失败: ${e.message?: "未知错误"}")
             }
         }
+    }
+
+    /** 绑定当前番剧信息并发布。生成新对象，避免修改已交给 UI 的实例。 */
+    private fun publish(points: List<LitePoint>) {
+        val bound = points.map {
+            it.copy(subjectId = subjectId, subjectName = subjectName, subjectCover = subjectCover)
+        }
+        _state.value = BangumiPointsState.SUCCESS(handlePoints(bound))
     }
 
     private fun handlePoints(points: List<LitePoint>): List<PointListItem> {
