@@ -9,8 +9,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import com.gaoshiqi.otakumap.BuildConfig
 import com.gaoshiqi.otakumap.R
-import com.gaoshiqi.otakumap.TestActivity
 import com.gaoshiqi.otakumap.databinding.FragmentSettingsBinding
 
 class SettingsFragment : Fragment() {
@@ -61,15 +61,18 @@ class SettingsFragment : Fragment() {
             binding.tvAppVersion.text = getString(R.string.settings_version_format, "Unknown")
         }
 
-        // 根据持久化状态显示/隐藏开发者选项
+        // 开发者工具只存在于 debug 构建（src/debug），release 中始终隐藏
         binding.cardDeveloperOptions.visibility =
-            if (isDeveloperModeEnabled) View.VISIBLE else View.GONE
+            if (BuildConfig.DEBUG && isDeveloperModeEnabled) View.VISIBLE else View.GONE
     }
 
     private fun setupClickListeners() {
         binding.btnDeveloperOptions.setOnClickListener {
-            val intent = Intent(requireContext(), TestActivity::class.java)
-            startActivity(intent)
+            // TestActivity 位于 src/debug，main 源集不能直接引用，按类名启动
+            val intent = Intent().setClassName(requireContext(), DEV_TOOLS_ACTIVITY)
+            if (intent.resolveActivity(requireContext().packageManager) != null) {
+                startActivity(intent)
+            }
         }
 
         binding.btnAbout.setOnClickListener {
@@ -84,8 +87,8 @@ class SettingsFragment : Fragment() {
     private fun handleAboutClick() {
         val currentTime = System.currentTimeMillis()
 
-        // 如果已经开启开发者模式，只显示关于信息
-        if (isDeveloperModeEnabled) {
+        // release 构建没有开发者工具；已开启开发者模式时也只显示关于信息
+        if (!BuildConfig.DEBUG || isDeveloperModeEnabled) {
             showToast(getString(R.string.settings_about_message), Toast.LENGTH_LONG)
             return
         }
@@ -125,5 +128,9 @@ class SettingsFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val DEV_TOOLS_ACTIVITY = "com.gaoshiqi.otakumap.TestActivity"
     }
 }

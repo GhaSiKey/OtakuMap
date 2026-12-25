@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅 debug 构建：地图能力 Demo（含定位、导航、街景测试） -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <application>
+        <activity
+            android:name="com.gaoshiqi.map.MapsDemoActivity"
+            android:exported="false"
+            android:label="@string/title_activity_maps" />
+    </application>
+
+</manifest>
