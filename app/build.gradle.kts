@@ -11,7 +11,7 @@ plugins {
 
 android {
     namespace = "com.gaoshiqi.otakumap"
-    compileSdk = 35
+    compileSdk = 36
 
     buildFeatures {
         viewBinding = true
@@ -22,7 +22,7 @@ android {
     defaultConfig {
         applicationId = "com.gaoshiqi.otakumap"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 6
         versionName = "1.5.0"
 

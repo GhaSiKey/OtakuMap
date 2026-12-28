@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.gaoshiqi.image"
-    compileSdk = 35
+    compileSdk = 36
 
     buildFeatures {
         viewBinding = true

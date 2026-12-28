@@ -5,7 +5,7 @@
 - **包名**: com.gaoshiqi.otakumap
 - **当前版本**: versionCode=3, versionName="1.2.0"
 - **最低 SDK**: 24 (Android 7.0)
-- **目标 SDK**: 35 (Android 15)
+- **目标 SDK**: 36 (Android 16)
 
 ---
 
