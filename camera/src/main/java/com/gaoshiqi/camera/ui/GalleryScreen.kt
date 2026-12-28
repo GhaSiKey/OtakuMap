@@ -120,7 +120,7 @@ fun GalleryScreen(
             )
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                columns = com.gaoshiqi.camera.util.adaptiveCells(minColumns = 3),
                 contentPadding = PaddingValues(4.dp),
                 modifier = Modifier
                     .fillMaxSize()

@@ -16,6 +16,8 @@ import com.gaoshiqi.otakumap.trending.AnimeTrendingAdapter
 import com.gaoshiqi.otakumap.trending.AnimeTrendingViewModel
 import com.gaoshiqi.otakumap.trending.TrendingIntent
 import com.gaoshiqi.otakumap.trending.TrendingState
+import com.gaoshiqi.otakumap.utils.centerContentWithin
+import com.gaoshiqi.otakumap.utils.centerWithin
 
 class RankingFragment : Fragment() {
 
@@ -47,6 +49,8 @@ class RankingFragment : Fragment() {
     private fun initView() {
         binding.recyclerViewRanking.adapter = mAdapter
         binding.recyclerViewRanking.layoutManager = LinearLayoutManager(requireContext())
+        binding.recyclerViewRanking.centerContentWithin()
+        binding.btnSearch.centerWithin()
 
         binding.btnSearch.setOnClickListener {
             startActivity(Intent(requireContext(), SearchActivity::class.java))

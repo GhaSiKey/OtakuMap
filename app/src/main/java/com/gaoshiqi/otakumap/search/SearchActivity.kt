@@ -33,6 +33,7 @@ import com.gaoshiqi.otakumap.search.filter.ActiveFilterChip
 import com.gaoshiqi.otakumap.search.filter.SearchFilterBottomSheet
 import com.gaoshiqi.otakumap.search.filter.SearchFilterState
 import com.gaoshiqi.otakumap.utils.KeyboardUtils
+import com.gaoshiqi.otakumap.utils.centerContentWithin
 import com.gaoshiqi.otakumap.widget.SearchHistoryTagGroupView
 import com.gaoshiqi.otakumap.widget.TagGroupView
 import com.gaoshiqi.room.RecentViewEntity
@@ -89,6 +90,7 @@ class SearchActivity : AppCompatActivity() {
         mBinding.searchBar.requestFocus()
         mBinding.rvSearchResult.adapter = mAdapter
         mBinding.rvSearchResult.layoutManager = LinearLayoutManager(this)
+        mBinding.rvSearchResult.centerContentWithin()
 
         setupSearchBar()
         setupHistoryView()

@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.databinding.ActivityAnimeTrendingBinding
+import com.gaoshiqi.otakumap.utils.centerContentWithin
 
 class AnimeTrendingActivity : AppCompatActivity() {
     private lateinit var mBinding: ActivityAnimeTrendingBinding
@@ -37,6 +38,7 @@ class AnimeTrendingActivity : AppCompatActivity() {
     private fun initView() {
         mBinding.recyclerView.adapter = mAdapter
         mBinding.recyclerView.layoutManager = LinearLayoutManager(this)
+        mBinding.recyclerView.centerContentWithin()
     }
 
     private fun initObserve() {

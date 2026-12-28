@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.gaoshiqi.otakumap.databinding.FragmentDailyBinding
 import com.gaoshiqi.otakumap.schedule.adapter.BangumiAdapter
+import com.gaoshiqi.otakumap.utils.centerContentWithin
 
 /**
  * Created by gaoshiqi
@@ -63,6 +64,7 @@ class DailyFragment: Fragment() {
         mBinding.recyclerView.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = mAdapter
+            centerContentWithin()
         }
     }
 

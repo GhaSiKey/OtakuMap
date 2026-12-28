@@ -22,7 +22,6 @@ class CharactersFragment: Fragment() {
     companion object {
 
         private const val ARG_SUBJECT_ID = "subject_id"
-        private const val COLUMN_COUNT = 3
 
         fun newInstance(tabType: Int): CharactersFragment {
             return CharactersFragment().apply {
@@ -38,7 +37,10 @@ class CharactersFragment: Fragment() {
     }
     private lateinit var mBinding: FragmentCharactersBinding
     private val mAdapter: BangumiCharacterAdapter by lazy {
-        BangumiCharacterAdapter(requireContext(), COLUMN_COUNT)
+        // 手机竖屏 3 列，大屏按可用宽度增加；staggered 视图随屏幕旋转重建
+        val columns = (resources.displayMetrics.widthPixels / resources.displayMetrics.density / 130)
+            .toInt().coerceIn(3, 7)
+        BangumiCharacterAdapter(requireContext(), columns)
     }
     private val mViewModel: BangumiCharactersViewModel by lazy {
         ViewModelProvider(requireActivity())[BangumiCharactersViewModel::class.java]
@@ -57,7 +59,9 @@ class CharactersFragment: Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         mBinding.recyclerView.apply {
-            layoutManager = StaggeredGridLayoutManager(COLUMN_COUNT, StaggeredGridLayoutManager.VERTICAL)
+            val columns = (resources.displayMetrics.widthPixels / resources.displayMetrics.density / 130)
+                .toInt().coerceIn(3, 7)
+            layoutManager = StaggeredGridLayoutManager(columns, StaggeredGridLayoutManager.VERTICAL)
             adapter = mAdapter
         }
         initObserver()

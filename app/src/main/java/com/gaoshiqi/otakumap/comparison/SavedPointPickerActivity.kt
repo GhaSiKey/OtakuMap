@@ -60,6 +60,7 @@ import com.gaoshiqi.camera.ComparisonCameraModule
 import com.gaoshiqi.camera.ComparisonPhotoData
 import com.gaoshiqi.camera.GalleryModule
 import com.gaoshiqi.otakumap.R
+import com.gaoshiqi.otakumap.utils.adaptiveGridCells
 import com.gaoshiqi.room.SavedPointEntity
 
 /** 16:9 宽高比 */
@@ -264,7 +265,7 @@ private fun PointsGrid(
     modifier: Modifier = Modifier
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = adaptiveGridCells(minItemWidthDp = 160),
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

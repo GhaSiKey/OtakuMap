@@ -1,5 +1,6 @@
 package com.gaoshiqi.otakumap.search.filter
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -59,21 +60,32 @@ class SearchFilterBottomSheet : BottomSheetDialogFragment() {
     override fun onStart() {
         super.onStart()
         val bottomSheet = requireView().parent as View
-        val fixedHeight = (resources.displayMetrics.heightPixels * 0.6).toInt()
-        bottomSheet.layoutParams.height = fixedHeight
+        // 横屏窗口可用高度小，固定 60% 会只剩 200dp；改为按屏幕短边比例，并给内容设下限。
+        // 大屏上限制弹窗宽度，避免一行筛选条件横跨整屏。
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val heightRatio = if (isLandscape) 0.92f else 0.6f
+        val desiredHeight = (resources.displayMetrics.heightPixels * heightRatio).toInt()
+        bottomSheet.layoutParams = bottomSheet.layoutParams.apply { width = dialogWidth() }
+        bottomSheet.layoutParams.height = desiredHeight
 
         val behavior = BottomSheetBehavior.from(bottomSheet)
-        behavior.peekHeight = fixedHeight
-        behavior.maxHeight = fixedHeight
+        behavior.peekHeight = desiredHeight
+        behavior.maxHeight = desiredHeight
         behavior.isFitToContents = true
         behavior.isDraggable = true
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
 
         // 拖动条区域下拉 → 关闭弹窗
         binding.dragHandleArea.setOnTouchListener { _, event ->
-            // 将拖动条的触摸事件传递给 BottomSheet 让其处理拖拽关闭
             bottomSheet.onTouchEvent(event)
         }
+    }
+
+    /** 大屏上把弹窗宽度限制在 640dp，并居中显示 */
+    private fun dialogWidth(): Int {
+        val width = resources.displayMetrics.widthPixels
+        val max = (640 * resources.displayMetrics.density).toInt()
+        return if (width > max) max else width
     }
 
     override fun onDestroyView() {

@@ -56,6 +56,7 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
     private val mMarkersByPosition = mutableMapOf<Int, Marker>()
     private var mAdapter: LitePointAdapter? = null
     private var mCurrentPosition = 0
+    private var mPagerVertical = false
 
     private val repository: SavedPointRepository by lazy {
         SavedPointRepository(this)
@@ -127,6 +128,7 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
         mBinding.viewPager.adapter = adapter
         mBinding.viewPager.offscreenPageLimit = 1
         mBinding.viewPager.setCurrentItem(mCurrentPosition, false)
+        mPagerVertical = mBinding.viewPager.orientation == ViewPager2.ORIENTATION_VERTICAL
         mBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
@@ -136,16 +138,28 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
         })
         mBinding.viewPager.addItemDecoration(object : RecyclerView.ItemDecoration() {
             override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
-                outRect.left = 50
-                outRect.right = 50
+                // 横屏侧栏是竖向列表，间距加在上下；竖屏卡片加在左右
+                val gap = (10 * resources.displayMetrics.density).toInt()
+                if (mPagerVertical) {
+                    outRect.top = gap
+                    outRect.bottom = gap
+                } else {
+                    outRect.left = gap
+                    outRect.right = gap
+                }
             }
         })
         mBinding.viewPager.setPageTransformer { page, position ->
-            val pageWidth = page.width
-            // 减小 translationX 系数，从 0.25 降到 0.15，增加卡片间距
-            page.translationX = -(pageWidth * 0.15f) * position
-            page.scaleX = 1 - abs(position) * 0.15f
-            page.scaleY = 1 - abs(position) * 0.15f
+            // 缩放随距离增大而减小；位移方向与翻页方向一致
+            val scale = 1 - abs(position) * 0.15f
+            page.scaleX = scale
+            page.scaleY = scale
+            val offset = -(page.width.takeIf { !mPagerVertical } ?: page.height) * 0.15f * position
+            if (mPagerVertical) {
+                page.translationY = offset
+            } else {
+                page.translationX = offset
+            }
         }
     }
 
