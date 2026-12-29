@@ -77,7 +77,7 @@ class ComparisonCameraActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val referenceImageUrl = intent.getStringExtra(EXTRA_REFERENCE_IMAGE_URL) ?: run {
-            Toast.makeText(this, "Missing reference image", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.comparison_missing_reference_image, Toast.LENGTH_SHORT).show()
             finish()
             return
         }

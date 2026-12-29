@@ -56,7 +56,7 @@ class ScheduleActivity : AppCompatActivity() {
     private fun initObserver() {
         viewModel.errorMessage.observe(this) { errorMessage ->
             errorMessage?.let {
-                Toast.makeText(this, it, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, it.text(this), Toast.LENGTH_SHORT).show()
             }
         }
     }

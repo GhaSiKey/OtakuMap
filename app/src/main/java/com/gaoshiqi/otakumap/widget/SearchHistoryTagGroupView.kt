@@ -115,6 +115,7 @@ class SearchHistoryTagGroupView @JvmOverloads constructor(
 
         // 删除按钮
         tagDelete.visibility = if (isEditMode) View.VISIBLE else View.GONE
+        tagDelete.contentDescription = context.getString(R.string.search_history_delete_item, tag.text)
         tagDelete.setOnClickListener {
             historyTagListener?.onTagDelete(tag.text, index)
         }
@@ -132,6 +133,7 @@ class SearchHistoryTagGroupView @JvmOverloads constructor(
     private fun createExpandCollapseButtons() {
         // 创建展开按钮 ∨
         expandButton = createControlButton(R.drawable.ic_expand_more).apply {
+            contentDescription = context.getString(R.string.search_history_expand)
             setOnClickListener {
                 setExpanded(true)
                 requestLayout()
@@ -140,6 +142,7 @@ class SearchHistoryTagGroupView @JvmOverloads constructor(
 
         // 创建收起按钮 ∧
         collapseButton = createControlButton(R.drawable.ic_expand_less).apply {
+            contentDescription = context.getString(R.string.search_history_collapse)
             setOnClickListener {
                 setExpanded(false)
                 requestLayout()

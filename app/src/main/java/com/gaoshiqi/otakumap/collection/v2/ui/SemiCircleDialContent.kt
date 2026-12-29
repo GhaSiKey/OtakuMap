@@ -109,10 +109,11 @@ fun SemiCircleDialContent(
         }
     }
 
+    val statusPaneTitle = stringResource(R.string.collection_status_label)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .semantics { paneTitle = "收藏状态选择" }
+            .semantics { paneTitle = statusPaneTitle }
     ) {
         val boxWidth = maxWidth
         // 半圆半径 = 弹窗宽度的一半
@@ -214,7 +215,7 @@ fun SemiCircleDialContent(
             // 封面 - 使用绝对定位，圆心在半圆圆心位置，底部向下延伸
             AnimeCoverCenter(
                 imageUrl = anime.imageUrl,
-                animeName = anime.displayName,
+                animeName = anime.displayName.ifBlank { stringResource(com.gaoshiqi.map.R.string.unknown_subject) },
                 size = centerCoverSize,
                 isVisible = isExpanded,
                 modifier = Modifier

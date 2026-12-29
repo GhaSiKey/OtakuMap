@@ -1,7 +1,9 @@
 package com.gaoshiqi.otakumap.comparison
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
+import com.gaoshiqi.otakumap.R
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gaoshiqi.room.SavedPointEntity
@@ -17,7 +19,7 @@ import kotlinx.coroutines.launch
 sealed class SavedPointPickerState {
     data object Loading : SavedPointPickerState()
     data class Success(val points: List<SavedPointEntity>) : SavedPointPickerState()
-    data class Empty(val message: String) : SavedPointPickerState()
+    data class Empty(@param:StringRes val messageId: Int) : SavedPointPickerState()
     data class Error(val message: String) : SavedPointPickerState()
 }
 
@@ -42,12 +44,12 @@ class SavedPointPickerViewModel(
         viewModelScope.launch {
             repository.allSavedPoints.collect { points ->
                 _uiState.value = if (points.isEmpty()) {
-                    SavedPointPickerState.Empty("No saved locations yet")
+                    SavedPointPickerState.Empty(R.string.comparison_picker_empty)
                 } else {
                     // 过滤掉没有图片的圣地
                     val validPoints = points.filter { it.pointImage.isNotBlank() }
                     if (validPoints.isEmpty()) {
-                        SavedPointPickerState.Empty("No locations with images available")
+                        SavedPointPickerState.Empty(R.string.comparison_picker_no_images)
                     } else {
                         SavedPointPickerState.Success(validPoints)
                     }

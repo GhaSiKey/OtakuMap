@@ -66,11 +66,11 @@ data class RangeCondition(
         return conditions.ifEmpty { null }
     }
 
-    fun toDisplayText(label: String): String {
+    fun toDisplayText(): String {
         return when {
-            min.isNotBlank() && max.isNotBlank() -> "$label: $min ~ $max"
-            min.isNotBlank() -> "$label: >= $min"
-            max.isNotBlank() -> "$label: <= $max"
+            min.isNotBlank() && max.isNotBlank() -> "$min ~ $max"
+            min.isNotBlank() -> ">= $min"
+            max.isNotBlank() -> "<= $max"
             else -> ""
         }
     }
@@ -161,19 +161,19 @@ data class SearchFilterState(
                 airDateStart.isNotBlank() -> ">= $airDateStart"
                 else -> "<= $airDateEnd"
             }
-            chips.add(ActiveFilterChip(ChipType.AIR_DATE, displayText = text))
+            chips.add(ActiveFilterChip(ChipType.AIR_DATE, R.string.filter_air_date_title, displayText = text))
         }
 
         if (!rating.isEmpty()) {
-            chips.add(ActiveFilterChip(ChipType.RATING, displayText = rating.toDisplayText("")))
+            chips.add(ActiveFilterChip(ChipType.RATING, R.string.filter_rating_title, displayText = rating.toDisplayText()))
         }
 
         if (!ratingCount.isEmpty()) {
-            chips.add(ActiveFilterChip(ChipType.RATING_COUNT, displayText = ratingCount.toDisplayText("")))
+            chips.add(ActiveFilterChip(ChipType.RATING_COUNT, R.string.filter_rating_count_title, displayText = ratingCount.toDisplayText()))
         }
 
         if (!rank.isEmpty()) {
-            chips.add(ActiveFilterChip(ChipType.RANK, displayText = rank.toDisplayText("")))
+            chips.add(ActiveFilterChip(ChipType.RANK, R.string.filter_rank_title, displayText = rank.toDisplayText()))
         }
 
         if (nsfw != NsfwOption.NO_FILTER) {

@@ -3,6 +3,8 @@ package com.gaoshiqi.otakumap.trending
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gaoshiqi.otakumap.R
+import com.gaoshiqi.otakumap.utils.toRequestError
 import com.gaoshiqi.otakumap.data.api.NextClient
 import com.gaoshiqi.otakumap.data.bean.TrendingSubjectItem
 import kotlinx.coroutines.launch
@@ -39,7 +41,7 @@ class AnimeTrendingViewModel: ViewModel() {
                 mTrending = result.data
                 _state.value = TrendingState.Success(mTrending)
             } catch (e: Exception) {
-                _state.value = TrendingState.Error(e.message?: "加载失败")
+                _state.value = TrendingState.Error(e.toRequestError())
             }
         }
     }
@@ -54,7 +56,7 @@ class AnimeTrendingViewModel: ViewModel() {
                 mTrending = result.data
                 _state.value = TrendingState.Success(mTrending)
             } catch (e: Exception) {
-                _state.value = TrendingState.Error(e.message?: "刷新失败")
+                _state.value = TrendingState.Error(e.toRequestError(R.string.refresh_failed))
             }
         }
     }
@@ -74,7 +76,7 @@ class AnimeTrendingViewModel: ViewModel() {
                 mTrending = mTrending + result.data
                 _state.value = TrendingState.Success(mTrending)
             } catch (e: Exception) {
-                _state.value = TrendingState.LoadMoreError(e.message?: "加载失败")
+                _state.value = TrendingState.LoadMoreError(e.toRequestError(R.string.load_more_failed))
             }
         }
     }

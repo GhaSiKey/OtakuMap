@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.gaoshiqi.image.loadCover
 import com.gaoshiqi.image.viewer.ImageViewerActivity
 import com.gaoshiqi.otakumap.R
+import com.gaoshiqi.otakumap.utils.BangumiUtils
 import com.gaoshiqi.map.data.LitePoint
 
 /**
@@ -84,15 +85,7 @@ class BangumiPointAdapter(
         private val tvEpisodeTitle: TextView = itemView.findViewById(R.id.tvEpisodeTitle)
 
         fun bind(episode: String) {
-            tvEpisodeTitle.text = formatEpisodeTitle(episode)
-        }
-        
-        private fun formatEpisodeTitle(episode: String): String {
-            return when {
-                episode.isBlank() || episode == "null" -> "其他"
-                episode.matches("\\d+".toRegex()) -> "第${episode}集"
-                else -> episode
-            }
+            tvEpisodeTitle.text = BangumiUtils.episodeLabel(episode, itemView.context)
         }
     }
 
@@ -103,34 +96,19 @@ class BangumiPointAdapter(
         private val pointEp: TextView = itemView.findViewById(R.id.pointEpisode)
 
         fun bind(point: LitePoint) {
-            pointImage.loadCover(point.image, R.drawable.placeholder_landscape)
-            pointName.text = point.name.ifBlank {
-                itemView.context.getString(com.gaoshiqi.map.R.string.unnamed_point)
-            }
-            pointId.text = "ID: " + point.id
-            setEpAndTimeText(pointEp, point.ep, point.s)
-
-            // 点击图片打开图片查看器
-            point.image.let { imageUrl ->
-                pointImage.setOnClickListener {
-                    val activity = itemView.context as? Activity ?: return@setOnClickListener
-                    ImageViewerActivity.startWithSharedElement(activity, imageUrl, pointImage)
-                }
-            }
-        }
-
-        private fun setEpAndTimeText(textView: TextView, ep: String?, s: String?) {
-            val epText = if (!ep.isNullOrEmpty()) "EP: $ep" else "EP: 未知"
-            if (!s.isNullOrEmpty()) {
-                val seconds = s.toIntOrNull()
-                if (seconds != null) {
-                    val minutes = seconds / 60
-                    val remainingSeconds = seconds % 60
-                    textView.text = epText + "  " + String.format("%02d:%02d", minutes, remainingSeconds)
-                    return
-                }
-            }
-            textView.text = epText
+            val context = itemView.context
+            val imageUrl = point.image.takeIf { it.isNotBlank() }
+            val title = point.displayName(context.getString(com.gaoshiqi.map.R.string.unnamed_point))
+            pointImage.loadCover(imageUrl, R.drawable.placeholder_landscape)
+            pointName.text = title
+            pointId.text = context.getString(R.string.item_id_format, point.id)
+            pointEp.text = BangumiUtils.episodeTime(point.ep, point.s, context)
+            pointImage.contentDescription = imageUrl?.let { title }
+            pointImage.setOnClickListener(if (imageUrl == null) null else View.OnClickListener {
+                val activity = context as? Activity ?: return@OnClickListener
+                ImageViewerActivity.startWithSharedElement(activity, imageUrl, pointImage)
+            })
+            pointImage.isClickable = imageUrl != null
         }
     }
 }

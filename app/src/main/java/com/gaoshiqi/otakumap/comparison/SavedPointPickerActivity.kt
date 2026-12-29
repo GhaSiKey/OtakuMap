@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -182,7 +181,7 @@ private fun SavedPointPickerScreen(
             }
             is SavedPointPickerState.Empty -> {
                 EmptyContent(
-                    message = state.message,
+                    message = stringResource(state.messageId),
                     modifier = Modifier.padding(paddingValues)
                 )
             }
@@ -226,7 +225,7 @@ private fun EmptyContent(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = stringResource(R.string.comparison_picker_empty),
+            text = message,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -286,6 +285,9 @@ private fun PointCard(
     point: SavedPointEntity,
     onClick: () -> Unit
 ) {
+    val unnamedPoint = stringResource(com.gaoshiqi.map.R.string.unnamed_point)
+    val unknownSubject = stringResource(com.gaoshiqi.map.R.string.unknown_subject)
+    val title = point.pointNameCn.ifBlank { point.pointName }.ifBlank { unnamedPoint }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -297,7 +299,7 @@ private fun PointCard(
             // 图片
             GlideImage(
                 model = point.pointImage,
-                contentDescription = point.pointNameCn.ifBlank { point.pointName },
+                contentDescription = title,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(ASPECT_RATIO_16_9)
@@ -328,14 +330,14 @@ private fun PointCard(
                     .padding(12.dp)
             ) {
                 Text(
-                    text = point.pointNameCn.ifBlank { point.pointName },
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = point.subjectName,
+                    text = point.subjectName.ifBlank { unknownSubject },
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     maxLines = 1,

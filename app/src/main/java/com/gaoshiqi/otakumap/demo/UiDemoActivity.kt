@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.databinding.ActivityUiDemoBinding
 
 /**
@@ -38,10 +39,10 @@ class UiDemoActivity : AppCompatActivity() {
         // 设置 RecyclerView
         adapter = SecondaryCreationAdapter(
             onItemClick = { item ->
-                Toast.makeText(this, "点击: ${item.title}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.ui_demo_open, item.title), Toast.LENGTH_SHORT).show()
             },
             onMoreClick = { item ->
-                Toast.makeText(this, "更多: ${item.title}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.ui_demo_more, item.title), Toast.LENGTH_SHORT).show()
             }
         )
 
@@ -56,7 +57,7 @@ class UiDemoActivity : AppCompatActivity() {
         val testSections = TestDataGenerator.generateTestSections()
         adapter.submitList(testSections)
 
-        binding.tvDataInfo.text = "展示 ${testSections.size} 种布局情况 (1-9 张子卡片)"
+        binding.tvDataInfo.text = getString(R.string.ui_demo_info, testSections.size)
     }
 
     companion object {

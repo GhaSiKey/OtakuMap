@@ -335,7 +335,7 @@ class SearchActivity : AppCompatActivity() {
         mViewModel.state.observe(this) { state ->
             when (state) {
                 is SearchState.Error -> {
-                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, state.error.text(this), Toast.LENGTH_LONG).show()
                     isLoadingMore = false
                     hasSearchResult = false
                     mAdapter.setData(emptyList())
@@ -349,7 +349,7 @@ class SearchActivity : AppCompatActivity() {
                     isLoadingMore = true
                 }
                 is SearchState.LoadMoreError -> {
-                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, state.error.text(this), Toast.LENGTH_LONG).show()
                     isLoadingMore = false
                 }
                 SearchState.Loading -> {
@@ -404,10 +404,12 @@ class SearchActivity : AppCompatActivity() {
         mBinding.filterChipsScroll.visibility = View.VISIBLE
         chips.forEach { filterChip ->
             val chip = Chip(this).apply {
-                text = if (filterChip.displayText.isNotBlank()) {
-                    filterChip.displayText
-                } else {
-                    getString(filterChip.labelResId)
+                text = when {
+                    filterChip.labelResId == 0 -> filterChip.displayText
+                    filterChip.displayText.isBlank() -> getString(filterChip.labelResId)
+                    else -> getString(
+                        R.string.filter_value_format, getString(filterChip.labelResId), filterChip.displayText
+                    )
                 }
                 isCloseIconVisible = true
                 setOnCloseIconClickListener {

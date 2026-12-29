@@ -99,6 +99,24 @@ class BangumiPointsViewModelTest {
     }
 
     @Test
+    fun missingPointFieldsAreNormalizedBeforeBindingAndParceling() {
+        val raw = com.google.gson.Gson().fromJson(
+            """[{"id":"a","name":null,"image":null},{"id":"b","ep":2,"geo":[35,139]},{}]""",
+            Array<LitePoint>::class.java
+        )
+        val vm = BangumiPointsViewModel { raw.toList() }
+        vm.setSubjectInfo(1, "Title", "")
+        vm.loadPoints(1)
+
+        val bound = vm.publishedPoints()
+        assertEquals(listOf("b", "a"), bound.map { it.id })
+        assertEquals(listOf("2", ""), vm.getEpisodeList())
+        assertEquals("", bound.last().image)
+        assertEquals("", bound.last().name)
+        assertTrue(bound.last().geo.isEmpty())
+    }
+
+    @Test
     fun publishedPointsAreCopies_originalsUntouched() {
         val gate = CompletableDeferred<List<LitePoint>>()
         val vm = BangumiPointsViewModel { gate.await() }

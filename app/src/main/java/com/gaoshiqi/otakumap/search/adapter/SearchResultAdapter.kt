@@ -67,29 +67,29 @@ class SearchResultViewHolder(val view: View) : RecyclerView.ViewHolder(view) {
     fun setView(data: SearchSubject) {
         val context = view.context
         // 图片优先使用 images.large，如果没有则使用 image 字段
-        val imageUrl = data.images?.large ?: data.image
+        val imageUrl = data.images?.coverUrl ?: data.image?.takeIf { it.isNotBlank() }
         image.loadCover(imageUrl, R.drawable.placeholder_cover)
 
         title.text = data.name
         titleCn.text = data.nameCn
-        sid.text = "ID: ${data.id}"
+        sidContainer.visibility = if (data.id == null) View.GONE else View.VISIBLE
+        sid.text = data.id?.let { context.getString(R.string.item_id_format, it.toString()) }
 
         // 日期 + 平台
-        val dateText = data.date ?: ""
-        if (!data.platform.isNullOrBlank()) {
-            airDate.text = context.getString(R.string.card_air_date_platform_format, dateText, data.platform)
-        } else {
-            airDate.text = context.getString(R.string.card_air_date_format, dateText)
+        airDate.text = when {
+            data.date.isNullOrBlank() -> data.platform.orEmpty().ifBlank { context.getString(R.string.detail_air_date_unknown) }
+            data.platform.isNullOrBlank() -> context.getString(R.string.card_air_date_format, data.date)
+            else -> context.getString(R.string.card_air_date_platform_format, data.date, data.platform)
         }
 
         onDoing.text = context.getString(
             R.string.card_watching_count_format,
-            BangumiUtils.convertCount(data.collection?.doing ?: 0)
+            BangumiUtils.convertCount(data.collection?.doing ?: 0, context)
         )
-        score.text = data.rating?.score?.toString() ?: "0.0"
+        score.text = BangumiUtils.formatScore(data.rating?.score, context)
         scoreCount.text = context.getString(
             R.string.card_score_count_format,
-            BangumiUtils.convertCount(data.rating?.total ?: 0)
+            BangumiUtils.convertCount(data.rating?.total ?: 0, context)
         )
 
         // 类型角标
@@ -99,7 +99,8 @@ class SearchResultViewHolder(val view: View) : RecyclerView.ViewHolder(view) {
         bindTags(data)
 
         sidContainer.setOnClickListener {
-            BangumiUtils.copyContentToClipboard(data.id.toString(), context)
+            val id = data.id ?: return@setOnClickListener
+            BangumiUtils.copyContentToClipboard(id.toString(), context)
             Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
         }
 

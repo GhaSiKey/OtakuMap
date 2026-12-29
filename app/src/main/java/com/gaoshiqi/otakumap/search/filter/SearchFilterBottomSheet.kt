@@ -20,6 +20,7 @@ import com.google.android.material.datepicker.MaterialDatePicker
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * 搜索筛选面板 BottomSheet
@@ -287,11 +288,11 @@ class SearchFilterBottomSheet : BottomSheetDialogFragment() {
         val maxVal = rating.max.toDoubleOrNull()
 
         if (minVal != null && (minVal < 0 || minVal > 10)) {
-            Toast.makeText(requireContext(), getString(R.string.filter_rating_title) + ": 0~10", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), R.string.filter_rating_invalid, Toast.LENGTH_SHORT).show()
             return false
         }
         if (maxVal != null && (maxVal < 0 || maxVal > 10)) {
-            Toast.makeText(requireContext(), getString(R.string.filter_rating_title) + ": 0~10", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), R.string.filter_rating_invalid, Toast.LENGTH_SHORT).show()
             return false
         }
         return true
@@ -304,11 +305,13 @@ class SearchFilterBottomSheet : BottomSheetDialogFragment() {
         if (tag.isBlank()) return
 
         if (currentTags.size >= MAX_TAGS) {
-            Toast.makeText(requireContext(), getString(R.string.filter_tag_limit, MAX_TAGS), Toast.LENGTH_SHORT).show()
+            val message = resources.getQuantityString(R.plurals.filter_tag_limit, MAX_TAGS, MAX_TAGS)
+            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
             return
         }
         if (tag.length > MAX_TAG_LENGTH) {
-            Toast.makeText(requireContext(), getString(R.string.filter_tag_too_long, MAX_TAG_LENGTH), Toast.LENGTH_SHORT).show()
+            val message = resources.getQuantityString(R.plurals.filter_tag_too_long, MAX_TAG_LENGTH, MAX_TAG_LENGTH)
+            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
             return
         }
         if (tag in currentTags) {
@@ -341,7 +344,10 @@ class SearchFilterBottomSheet : BottomSheetDialogFragment() {
             .build()
 
         picker.addOnPositiveButtonClickListener { timestamp ->
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            // MaterialDatePicker uses midnight UTC; keep the API date stable in every region.
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
             onDateSelected(dateFormat.format(Date(timestamp)))
         }
         picker.show(childFragmentManager, "date_picker")

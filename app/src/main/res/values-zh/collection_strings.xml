@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collection_change_status">更改收藏状态</string>
+    <string name="collection_set_status_format">将收藏状态改为“%1$s”</string>
+    <string name="collection_cover_description">《%1$s》的封面</string>
+    <string name="collection_progress_format">%1$d/%2$d</string>
+    <string name="collection_progress_description">已看 %1$d 集，共 %2$d 集</string>
+    <string name="collection_update_status_failed">更新收藏状态失败，请重试</string>
+    <string name="collection_remove_failed">取消收藏失败，请重试</string>
+</resources>

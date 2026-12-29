@@ -25,6 +25,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_marginStart="16dp"
+            android:contentDescription="@string/camera_back"
             android:src="@drawable/ic_toolbar_title_back" />
 
         <LinearLayout
@@ -42,7 +43,8 @@
                 android:id="@+id/search_icon"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
-                android:src="@drawable/ic_vector_search_16"/>
+                android:contentDescription="@null"
+                android:src="@drawable/ic_vector_search_16" />
 
             <EditText
                 android:id="@+id/search_bar"

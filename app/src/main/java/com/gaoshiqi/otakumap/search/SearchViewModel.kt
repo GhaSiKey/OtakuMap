@@ -18,6 +18,8 @@ import com.gaoshiqi.otakumap.search.filter.SearchFilterState
 import com.gaoshiqi.otakumap.search.filter.SortOption
 import com.gaoshiqi.otakumap.search.filter.SubjectType
 import com.gaoshiqi.otakumap.BangumiApplication
+import com.gaoshiqi.otakumap.utils.RequestError
+import com.gaoshiqi.otakumap.utils.toRequestError
 import com.gaoshiqi.room.RecentViewEntity
 import com.gaoshiqi.room.SearchHistoryEntity
 import com.gaoshiqi.room.SearchHistoryRepository
@@ -161,7 +163,7 @@ class SearchViewModel(application: Application): AndroidViewModel(application) {
                     saveHistory(keyword)
                 }
             } catch (e: Exception) {
-                _state.value = SearchState.Error(e.message ?: getApplication<Application>().getString(R.string.search_failed))
+                _state.value = SearchState.Error(e.toRequestError(R.string.search_failed))
             }
         }
     }
@@ -191,7 +193,7 @@ class SearchViewModel(application: Application): AndroidViewModel(application) {
 
                 _state.value = SearchState.Success(mList)
             } catch (e: Exception) {
-                _state.value = SearchState.LoadMoreError(e.message ?: getApplication<Application>().getString(R.string.load_failed))
+                _state.value = SearchState.LoadMoreError(e.toRequestError(R.string.load_more_failed))
             }
         }
     }
@@ -211,7 +213,7 @@ sealed class SearchState {
     data object Idle: SearchState()
     data object Loading: SearchState()
     data class Success(val data: List<SearchSubject>): SearchState()
-    data class Error(val message: String): SearchState()
+    data class Error(val error: RequestError): SearchState()
     data object LoadMore: SearchState()
-    data class LoadMoreError(val message: String): SearchState()
+    data class LoadMoreError(val error: RequestError): SearchState()
 }

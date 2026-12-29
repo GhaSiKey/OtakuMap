@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.bumptech.glide.Glide
+import com.gaoshiqi.camera.R
 import com.gaoshiqi.camera.util.BitmapComposer
 import com.gaoshiqi.camera.util.PhotoManager
 import com.gaoshiqi.camera.util.PolaroidMetadata
@@ -118,7 +119,9 @@ class ComparisonCameraViewModel(
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load reference image", e)
                 _uiState.update {
-                    it.copy(referenceState = ReferenceImageState.Error(e.message ?: "Failed to load reference image"))
+                    it.copy(
+                        referenceState = ReferenceImageState.Error(context.getString(R.string.comparison_load_failed))
+                    )
                 }
             }
         }
@@ -141,7 +144,9 @@ class ComparisonCameraViewModel(
                 handleIntent(ComparisonCameraIntent.CameraReady)
             } catch (e: Exception) {
                 Log.e(TAG, "Camera initialization failed", e)
-                handleIntent(ComparisonCameraIntent.CameraError(e.message ?: "Camera initialization failed"))
+                handleIntent(
+                    ComparisonCameraIntent.CameraError(context.getString(R.string.camera_initialization_failed))
+                )
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -184,7 +189,9 @@ class ComparisonCameraViewModel(
             )
         } catch (e: Exception) {
             Log.e(TAG, "Use case binding failed", e)
-            handleIntent(ComparisonCameraIntent.CameraError(e.message ?: "Camera binding failed"))
+            handleIntent(
+                ComparisonCameraIntent.CameraError(context.getString(R.string.camera_binding_failed))
+            )
         }
     }
 
@@ -203,7 +210,7 @@ class ComparisonCameraViewModel(
         val refBitmap = referenceBitmap ?: return
         val cameraBitmap = previewView?.bitmap ?: run {
             _uiState.update {
-                it.copy(captureState = CaptureState.Error("Failed to capture preview"))
+                it.copy(captureState = CaptureState.Error(context.getString(R.string.camera_capture_failed)))
             }
             return
         }
@@ -275,7 +282,9 @@ class ComparisonCameraViewModel(
                 Log.e(TAG, "Failed to compose images", e)
                 withContext(Dispatchers.Main) {
                     _uiState.update {
-                        it.copy(captureState = CaptureState.Error(e.message ?: "Failed to compose"))
+                        it.copy(
+                            captureState = CaptureState.Error(context.getString(R.string.comparison_compose_failed))
+                        )
                     }
                 }
             }
@@ -342,7 +351,9 @@ class ComparisonCameraViewModel(
                 Log.e(TAG, "Failed to save photo", e)
                 withContext(Dispatchers.Main) {
                     _uiState.update {
-                        it.copy(captureState = CaptureState.Error(e.message ?: "Failed to save"))
+                        it.copy(
+                            captureState = CaptureState.Error(context.getString(R.string.comparison_save_failed))
+                        )
                     }
                 }
             }
@@ -410,7 +421,9 @@ class ComparisonCameraViewModel(
                 Log.e(TAG, "Failed to compose with gallery image", e)
                 withContext(Dispatchers.Main) {
                     _uiState.update {
-                        it.copy(captureState = CaptureState.Error(e.message ?: "Failed to compose"))
+                        it.copy(
+                            captureState = CaptureState.Error(context.getString(R.string.comparison_compose_failed))
+                        )
                     }
                 }
             }

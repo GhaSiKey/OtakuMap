@@ -47,7 +47,7 @@ sealed class GalleryScreenState {
  */
 sealed class SaveToGalleryResult {
     data object Success : SaveToGalleryResult()
-    data class Error(val message: String) : SaveToGalleryResult()
+    data object Error : SaveToGalleryResult()
 }
 
 /**
@@ -246,9 +246,7 @@ class GalleryViewModel(
                     saveToGalleryResult = if (result.isSuccess) {
                         SaveToGalleryResult.Success
                     } else {
-                        SaveToGalleryResult.Error(
-                            result.exceptionOrNull()?.message ?: "Unknown error"
-                        )
+                        SaveToGalleryResult.Error
                     }
                 )
             }

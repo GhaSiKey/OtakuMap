@@ -69,7 +69,7 @@ class AnimeTrendingActivity : AppCompatActivity() {
                 is TrendingState.Error -> {
                     // 显示错误
                     mBinding.swipeRefreshLayout.isRefreshing = false
-                    Toast.makeText(this, state.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, state.error.text(this), Toast.LENGTH_SHORT).show()
                     isLoadingMore = false
                 }
                 is TrendingState.LoadMore -> {
@@ -79,7 +79,7 @@ class AnimeTrendingActivity : AppCompatActivity() {
                 is TrendingState.LoadMoreError -> {
                     // 加载更多错误
                     isLoadingMore = false
-                    Toast.makeText(this, state.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, state.error.text(this), Toast.LENGTH_SHORT).show()
                 }
                 is TrendingState.Loading -> {
                     // 显示加载指示器

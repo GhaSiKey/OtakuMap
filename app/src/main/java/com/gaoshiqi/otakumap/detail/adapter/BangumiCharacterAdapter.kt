@@ -13,6 +13,7 @@ import com.gaoshiqi.image.loadWithOriginalRatio
 import com.gaoshiqi.image.viewer.ImageViewerActivity
 import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.data.bean.BangumiCharacter
+import com.gaoshiqi.otakumap.data.bean.firstImageUrl
 import com.gaoshiqi.otakumap.utils.BangumiUtils
 
 /**
@@ -66,30 +67,29 @@ class BangumiCharacterAdapter(
         private val characterActor: TextView = itemView.findViewById(com.gaoshiqi.otakumap.R.id.characterActor)
 
         fun bind(character: BangumiCharacter, columnWidth: Int) {
-            characterId.text = "ID: " + character.id
+            characterId.text = context.getString(R.string.item_id_format, character.id.toString())
             characterName.text = character.name
-            val actor = character.actors.firstOrNull()
-            if (actor != null) {
-                characterActor.text = actor.name
-            }
+            characterActor.text = character.actors.orEmpty().firstNotNullOfOrNull { it?.name }.orEmpty()
 
             characterImage.layoutParams.width = columnWidth
             characterImage.requestLayout()
-            val imageUrl = character.images?.medium
-            if (!imageUrl.isNullOrEmpty()) {
-                characterImage.loadWithOriginalRatio(imageUrl, R.drawable.placeholder_cover, columnWidth)
-
-                // 点击图片打开图片查看器（使用大图）
-                val largeImageUrl = character.images.large ?: imageUrl
-                characterImage.setOnClickListener {
-                    val activity = itemView.context as? Activity ?: return@setOnClickListener
-                    ImageViewerActivity.startWithSharedElement(activity, largeImageUrl, characterImage)
-                }
+            val images = character.images
+            val imageUrl = images?.let { firstImageUrl(it.medium, it.large, it.small, it.grid) }
+            // Rebinding an item with no image must clear the previous request and click target.
+            characterImage.loadWithOriginalRatio(imageUrl, R.drawable.placeholder_cover, columnWidth)
+            characterImage.contentDescription = imageUrl?.let {
+                context.getString(R.string.character_image_description, character.name)
             }
+            val largeImageUrl = firstImageUrl(images?.large, imageUrl)
+            characterImage.setOnClickListener(if (largeImageUrl == null) null else View.OnClickListener {
+                val activity = itemView.context as? Activity ?: return@OnClickListener
+                ImageViewerActivity.startWithSharedElement(activity, largeImageUrl, characterImage)
+            })
+            characterImage.isClickable = largeImageUrl != null
 
             characterId.setOnClickListener {
                 BangumiUtils.copyContentToClipboard(character.id.toString(), itemView.context)
-                Toast.makeText(itemView.context, "已复制到剪贴板", Toast.LENGTH_SHORT).show()
+                Toast.makeText(itemView.context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
             }
         }
     }

@@ -68,7 +68,7 @@
                 android:id="@+id/et_search"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:hint="输入关键词搜索"
+                android:hint="@string/search_input_hint"
                 android:background="@color/transparent"
                 android:textColor="@color/black_85"
                 android:textSize="14sp"

@@ -13,13 +13,13 @@ data class TrendingSubjectItem(
 data class TrendingSubject(
     val id: Int,
     val name: String,
-    val nameCN: String,
+    val nameCN: String?,
     val type: Int,
-    val info: String,
-    val rating: TrendingRate,
+    val info: String?,
+    val rating: TrendingRate?,
     val locked: Boolean,
     val nsfw: Boolean,
-    val images: Images
+    val images: Images?
 )
 
 data class TrendingRate(

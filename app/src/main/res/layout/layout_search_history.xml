@@ -28,7 +28,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:padding="2dp"
-            android:contentDescription="@null"
+            android:contentDescription="@string/search_history_edit"
             android:src="@drawable/ic_trash" />
 
         <!-- 编辑状态：Delete all -->

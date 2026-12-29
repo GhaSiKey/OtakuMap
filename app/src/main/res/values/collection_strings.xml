@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collection_change_status">Change collection status</string>
+    <string name="collection_set_status_format">Change status to %1$s</string>
+    <string name="collection_cover_description">Cover of %1$s</string>
+    <string name="collection_progress_format">%1$d/%2$d</string>
+    <string name="collection_progress_description">Episodes watched: %1$d of %2$d</string>
+    <string name="collection_update_status_failed">Could not update the collection status. Please try again.</string>
+    <string name="collection_remove_failed">Could not remove this anime from your collection. Please try again.</string>
+</resources>

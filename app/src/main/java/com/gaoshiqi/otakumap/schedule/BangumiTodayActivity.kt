@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.data.bean.CalendarResponse
 import com.gaoshiqi.otakumap.databinding.ActivityBangumiApiTestBinding
 import com.gaoshiqi.otakumap.schedule.adapter.BangumiAdapter
@@ -49,11 +50,11 @@ class BangumiTodayActivity : AppCompatActivity() {
     private fun initObserver() {
         viewModel.isLoading.observe(this) { isLoading ->
             if (isLoading) {
-                mBinding.textView.text = "正在加载..."
+                mBinding.textView.setText(R.string.loading_text)
                 mBinding.textView.visibility = View.VISIBLE
                 mBinding.rvBangumiList.visibility = View.GONE
             } else {
-                Toast.makeText(this, "加载完成", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.load_complete, Toast.LENGTH_SHORT).show()
                 mBinding.textView.visibility = View.GONE
                 mBinding.rvBangumiList.visibility = View.VISIBLE
             }
@@ -61,7 +62,7 @@ class BangumiTodayActivity : AppCompatActivity() {
 
         viewModel.errorMessage.observe(this) { errorMessage ->
             errorMessage?.let {
-                Toast.makeText(this, it, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, it.text(this), Toast.LENGTH_SHORT).show()
             }
         }
 

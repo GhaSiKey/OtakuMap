@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.gaoshiqi.otakumap.data.api.AnitabiClient
 import com.gaoshiqi.otakumap.detail.adapter.PointListItem
 import com.gaoshiqi.map.data.LitePoint
+import com.gaoshiqi.otakumap.utils.toRequestError
 import kotlinx.coroutines.launch
 
 /**
@@ -55,15 +56,25 @@ class BangumiPointsViewModel(
                 publish(result)
             } catch (e: Exception) {
                 loadingSubjectId = 0
-                _state.value = BangumiPointsState.ERROR("加载失败: ${e.message?: "未知错误"}")
+                _state.value = BangumiPointsState.ERROR(e.toRequestError())
             }
         }
     }
 
     /** 绑定当前番剧信息并发布。生成新对象，避免修改已交给 UI 的实例。 */
     private fun publish(points: List<LitePoint>) {
-        val bound = points.map {
-            it.copy(subjectId = subjectId, subjectName = subjectName, subjectCover = subjectCover)
+        // Gson can omit fields even when the Parcelable declares them non-null.
+        val bound = points.mapNotNull { point ->
+            val id = point.id.orEmpty().takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            point.copy(
+                id = id,
+                name = point.name.orEmpty(),
+                image = point.image.orEmpty(),
+                geo = point.geo.orEmpty(),
+                subjectId = subjectId,
+                subjectName = subjectName,
+                subjectCover = subjectCover
+            )
         }
         _state.value = BangumiPointsState.SUCCESS(handlePoints(bound))
     }
@@ -77,8 +88,8 @@ class BangumiPointsViewModel(
         // 对集数进行排序
         val sortedEpisodes = groupedByEpisode.keys.sortedWith(compareBy {
             when {
-                it == "其他" -> Int.MAX_VALUE  // "其他" 排在最后
-                it.matches("\\d+".toRegex()) -> it.toInt()  // 数字按数值排序
+                it.isEmpty() -> Int.MAX_VALUE  // "其他" 排在最后
+                it.matches("\\d+".toRegex()) -> it.toIntOrNull() ?: Int.MAX_VALUE  // 数字按数值排序
                 else -> 1000 + it.hashCode()  // 其他字符串排在数字后面
             }
         })
@@ -102,14 +113,9 @@ class BangumiPointsViewModel(
         return result
     }
     
-    private fun normalizeEpisode(ep: String?): String {
-        return when {
-            ep.isNullOrBlank() || ep == "null" -> "其他"
-            ep.matches("\\d+".toRegex()) -> ep  // 纯数字保持原样
-            else -> ep  // 其他格式保持原样
-        }
-    }
-    
+    // Keep a language-neutral key; headers and chips translate it at bind time.
+    private fun normalizeEpisode(ep: String?): String = ep?.takeUnless { it.isBlank() || it == "null" }.orEmpty()
+
     // 为Fragment提供原始LitePoint列表的方法（用于地图功能）
     fun getRawPoints(): List<LitePoint> {
         return when (val currentState = _state.value) {

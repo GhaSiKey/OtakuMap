@@ -84,7 +84,10 @@ class CharactersFragment: Fragment() {
                     mAdapter.updateList(state.data)
                 }
                 is BangumiCharacterState.ERROR -> {
-                    showEmpty()
+                    mBinding.recyclerView.visibility = View.GONE
+                    mBinding.loadingStateView.showError(message = state.error.text(requireContext())) {
+                        mViewModel.loadCharacters(mSubjectId)
+                    }
                 }
                 else -> {}
             }

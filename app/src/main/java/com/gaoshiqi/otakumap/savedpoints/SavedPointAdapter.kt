@@ -9,6 +9,7 @@ import com.gaoshiqi.image.loadCover
 import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.databinding.ItemSavedPointBinding
 import com.gaoshiqi.room.SavedPointEntity
+import com.gaoshiqi.otakumap.utils.BangumiUtils
 
 /**
  * 横向地点列表适配器
@@ -37,25 +38,19 @@ class SavedPointAdapter(
             binding.ivPointImage.loadCover(point.pointImage, R.drawable.placeholder_cover)
 
             // 地点名称（优先中文名）
-            binding.tvPointName.text = point.pointNameCn.ifEmpty { point.pointName }
+            binding.tvPointName.text = point.pointNameCn.ifBlank { point.pointName }.ifBlank {
+                binding.root.context.getString(com.gaoshiqi.map.R.string.unnamed_point)
+            }
 
             // 出现时间
-            binding.tvEpisodeTime.text = formatEpisodeTime(point.episode, point.timeInEpisode)
+            binding.tvEpisodeTime.text = BangumiUtils.episodeTime(
+                point.episode, point.timeInEpisode, binding.root.context
+            )
 
             // 点击事件
             binding.root.setOnClickListener {
                 onPointClick(point)
             }
-        }
-
-        private fun formatEpisodeTime(episode: String?, time: String?): String {
-            val epStr = episode?.let { "EP$it" } ?: ""
-            val timeStr = time?.toIntOrNull()?.let { seconds ->
-                val min = seconds / 60
-                val sec = seconds % 60
-                String.format("%02d:%02d", min, sec)
-            } ?: ""
-            return listOf(epStr, timeStr).filter { it.isNotEmpty() }.joinToString(" ")
         }
     }
 

@@ -73,7 +73,7 @@ class CommentsFragment: Fragment() {
                 is CommentsState.Error -> {
                     mBinding.swipeRefreshLayout.isRefreshing = false
                     isLoadingMore = false
-                    showError(state.message)
+                    showError(state.error.text(requireContext()))
                 }
                 is CommentsState.Success -> {
                     mBinding.swipeRefreshLayout.isRefreshing = false
@@ -90,7 +90,7 @@ class CommentsFragment: Fragment() {
                 }
                 is CommentsState.LoadMoreError -> {
                     isLoadingMore = false
-                    Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, state.error.text(requireContext()), Toast.LENGTH_SHORT).show()
                 }
             }
         }

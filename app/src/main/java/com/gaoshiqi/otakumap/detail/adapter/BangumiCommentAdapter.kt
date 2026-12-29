@@ -1,6 +1,5 @@
 package com.gaoshiqi.otakumap.detail.adapter
 
-import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
@@ -9,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.gaoshiqi.image.loadAvatar
 import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.data.bean.CommentData
+import com.gaoshiqi.otakumap.data.bean.firstImageUrl
 import com.gaoshiqi.otakumap.databinding.ItemCommentBinding
 import com.gaoshiqi.otakumap.utils.BangumiUtils
 
@@ -42,13 +42,19 @@ class BangumiCommentAdapter: ListAdapter<CommentData, BangumiCommentAdapter.Comm
         private val mBinding: ItemCommentBinding
     ): RecyclerView.ViewHolder(mBinding.root) {
 
-        @SuppressLint("SetTextI18n")
         fun bind(item: CommentData) {
-            mBinding.userName.text = item.user.nickname
-            mBinding.subInfo.text = BangumiUtils.getCollectionStatus(item.type, itemView.context) + " "+ BangumiUtils.formatTimeByInterval(item.updatedAt)
+            val context = itemView.context
+            val user = item.user
+            mBinding.userName.text = user?.nickname.orEmpty().ifBlank {
+                user?.username.orEmpty().ifBlank { context.getString(R.string.comment_anonymous) }
+            }
+            mBinding.subInfo.text = listOf(
+                BangumiUtils.getCollectionStatus(item.type, context),
+                BangumiUtils.formatTimeByInterval(item.updatedAt, context)
+            ).filter { it.isNotBlank() }.joinToString(" · ")
             mBinding.comment.text = item.comment
-
-            mBinding.userAvatar.loadAvatar(item.user.avatar.large, R.drawable.placeholder_avatar)
+            val avatar = user?.avatar?.let { firstImageUrl(it.large, it.medium, it.small) }
+            mBinding.userAvatar.loadAvatar(avatar, R.drawable.placeholder_avatar)
         }
     }
 }

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera_permission_title">需要相机权限</string>
+    <string name="camera_permission_message">请允许使用相机，以便拍照。</string>
+    <string name="camera_permission_denied">相机权限已被拒绝。请重新授权，或在系统设置中允许使用相机。</string>
+    <string name="camera_permission_grant">允许使用相机</string>
+    <string name="camera_take_photo">拍照</string>
+    <string name="camera_switch">切换摄像头</string>
+    <string name="camera_latest_photo">最近拍摄的照片，打开相册</string>
+    <string name="camera_captured_photo">刚拍摄的照片</string>
+    <string name="camera_photo_description">照片：%1$s</string>
+    <string name="camera_gallery">相册</string>
+    <string name="camera_confirm">确认</string>
+    <string name="camera_retake">重拍</string>
+    <string name="camera_delete">删除</string>
+    <string name="camera_delete_confirm_title">确认删除</string>
+    <string name="camera_delete_confirm_message">确定要删除这张照片吗？</string>
+    <string name="camera_empty_gallery">暂无照片</string>
+    <string name="camera_photo_saved">照片已保存</string>
+    <string name="camera_photo_deleted">照片已删除</string>
+    <string name="camera_error">相机出错了</string>
+    <string name="camera_initialization_failed">无法启动相机</string>
+    <string name="camera_binding_failed">无法连接相机</string>
+    <string name="camera_capture_failed">拍照失败</string>
+    <string name="camera_back">返回</string>
+    <string name="camera_cancel">取消</string>
+    <string name="camera_selected_count">已选 %1$d 张</string>
+    <plurals name="camera_delete_selected_message">
+        <item quantity="other">确定要删除选中的 %1$d 张照片吗？</item>
+    </plurals>
+    <string name="camera_save_to_gallery">保存到系统相册</string>
+    <string name="camera_saved_to_gallery">已保存到系统相册</string>
+    <string name="camera_save_to_gallery_failed">保存到系统相册失败</string>
+
+    <!-- 对比拍照 -->
+    <string name="comparison_reference_image">参考图</string>
+    <string name="comparison_composed_photo">对比照</string>
+    <string name="comparison_missing_reference_image">缺少参考图</string>
+    <string name="comparison_load_failed">参考图加载失败</string>
+    <string name="comparison_compose_failed">对比照合成失败</string>
+    <string name="comparison_save_failed">对比照保存失败</string>
+    <string name="comparison_retry">重试</string>
+    <string name="comparison_photo_saved">对比照已保存</string>
+    <string name="comparison_pick_from_gallery">从相册选择照片</string>
+</resources>

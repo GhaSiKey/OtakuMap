@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gaoshiqi.otakumap.data.api.BangumiClient
 import com.gaoshiqi.otakumap.data.bean.CalendarResponse
+import com.gaoshiqi.otakumap.utils.RequestError
+import com.gaoshiqi.otakumap.utils.toRequestError
 import kotlinx.coroutines.launch
 
 /**
@@ -21,8 +23,8 @@ class CalendarViewModel: ViewModel() {
     private val _isLoading = MutableLiveData(false)
     val isLoading: LiveData<Boolean> = _isLoading
 
-    private val _errorMessage = MutableLiveData<String?>(null)
-    val errorMessage: LiveData<String?> = _errorMessage
+    private val _errorMessage = MutableLiveData<RequestError?>(null)
+    val errorMessage: LiveData<RequestError?> = _errorMessage
 
     fun loadCalendarData() {
         viewModelScope.launch {
@@ -33,7 +35,7 @@ class CalendarViewModel: ViewModel() {
                 val data = BangumiClient.instance.getCalendar()
                 _calendarData.value = data
             } catch (e: Exception) {
-                _errorMessage.value = "加载失败: ${e.message}"
+                _errorMessage.value = e.toRequestError()
             } finally {
                 _isLoading.value = false
             }

@@ -66,7 +66,7 @@ class ScheduleFragment : Fragment() {
     private fun initObserver() {
         viewModel.errorMessage.observe(viewLifecycleOwner) { errorMessage ->
             errorMessage?.let {
-                Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), it.text(requireContext()), Toast.LENGTH_SHORT).show()
             }
         }
     }

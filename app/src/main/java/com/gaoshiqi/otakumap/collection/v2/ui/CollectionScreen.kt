@@ -77,8 +77,9 @@ fun CollectionScreenContent(
     }
 
     // 错误提示
-    LaunchedEffect(state.errorMessage) {
-        state.errorMessage?.let { message ->
+    state.errorMessageResId?.let { messageResId ->
+        val message = stringResource(messageResId)
+        LaunchedEffect(message) {
             snackbarHostState.showSnackbar(message)
             onClearError()
         }
@@ -177,7 +178,7 @@ fun CollectionScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.camera_back)
                         )
                     }
                 },
@@ -186,7 +187,7 @@ fun CollectionScreen(
                         IconButton(onClick = { showSortMenu = true }) {
                             Icon(
                                 imageVector = Icons.Default.MoreVert,
-                                contentDescription = "Sort"
+                                contentDescription = stringResource(R.string.filter_sort_title)
                             )
                         }
                         DropdownMenu(

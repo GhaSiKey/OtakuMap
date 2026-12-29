@@ -42,7 +42,7 @@ fun PhotoPreviewScreen(
     ) {
         GlideImage(
             model = photoUri,
-            contentDescription = "Captured photo",
+            contentDescription = stringResource(R.string.camera_captured_photo),
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )

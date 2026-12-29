@@ -35,11 +35,16 @@
     <string name="saved_points_empty_action">去发现更多</string>
     <string name="saved_points_gallery">我的相册</string>
     <string name="go_to_detail">查看详情</string>
-    <string name="point_count_format">%d个地点</string>
+    <plurals name="point_count_format">
+        <item quantity="other">%1$d 个地点</item>
+    </plurals>
     <string name="points_view_all">查看全部</string>
     <string name="points_view_all_map">在地图上查看全部</string>
 
     <!-- SearchActivity -->
+    <string name="search_history_edit">编辑搜索历史</string>
+    <string name="search_history_delete_item">从搜索历史中删除“%1$s”</string>
+    <string name="rank_number">%1$d</string>
     <string name="search_history_title">搜索历史</string>
     <string name="search_history_clear">清空</string>
     <string name="search_history_clear_confirm_title">清空搜索历史</string>
@@ -51,7 +56,9 @@
     <string name="search_please_input">请输入搜索内容</string>
     <string name="search_hint">搜索你想看的番剧</string>
     <string name="search_no_result">没有找到相关结果</string>
-    <string name="search_result_count">共找到 %d 条结果</string>
+    <plurals name="search_result_count">
+        <item quantity="other">共找到 %1$d 条结果</item>
+    </plurals>
     <string name="search_input_hint">输入关键词开始搜索</string>
     <string name="search_failed">搜索失败</string>
     <string name="load_failed">加载失败</string>
@@ -78,7 +85,9 @@
     <string name="detail_rank_format">排名 #%d</string>
     <string name="detail_no_rank">暂无排名</string>
     <string name="detail_air_date_unknown">未定</string>
-    <string name="detail_eps_format">%d话</string>
+    <plurals name="detail_eps_format">
+        <item quantity="other">%1$d 话</item>
+    </plurals>
     <string name="detail_eps_unknown">未知</string>
     <string name="detail_rating">评分</string>
     <string name="detail_broadcast_info">放送信息</string>
@@ -125,9 +134,17 @@
 
     <!-- Common -->
     <string name="copied_to_clipboard">已复制到剪贴板</string>
-    <string name="unknown_error">未知错误</string>
-    <string name="air_start_format">%s开播</string>
-    <string name="score_count_format">%s人打分</string>
+    <string name="item_id_format">ID：%1$s</string>
+    <string name="request_failed_http">%1$s（HTTP %2$s）</string>
+    <string name="date_just_now">刚刚</string>
+    <string name="date_minutes_ago">%1$d 分钟前</string>
+    <string name="date_hours_ago">%1$d 小时前</string>
+    <string name="comment_anonymous">匿名用户</string>
+    <string name="comparison_picker_no_images">已收藏的地点中暂无带图地点</string>
+    <string name="filter_rating_invalid">请输入 0 到 10 之间的评分。</string>
+    <string name="filter_value_format">%1$s：%2$s</string>
+    <string name="episode_with_time">%1$s · %2$s</string>
+    <string name="character_image_description">%1$s 的角色图片</string>
 
     <!-- SettingsFragment -->
     <string name="settings_title">我的设置</string>
@@ -142,7 +159,9 @@
     <string name="settings_about_message">Bangumi圣地巡礼应用\n致力于为动漫爱好者提供最佳的圣地巡礼体验</string>
     <string name="settings_feedback_message">感谢您的反馈！请通过应用商店或官方渠道联系我们</string>
     <string name="developer_mode_enabled">开发者模式已开启</string>
-    <string name="developer_mode_remaining">再点击 %d 次进入开发者模式</string>
+    <plurals name="developer_mode_remaining">
+        <item quantity="other">再点击 %1$d 次进入开发者模式</item>
+    </plurals>
     <string name="settings_privacy_policy">隐私政策</string>
     <string name="privacy_policy_open_failed">无法打开隐私政策，请安装浏览器</string>
 
@@ -155,7 +174,9 @@
 
     <!-- BangumiDetailActivity -->
     <string name="detail_air_start">放送开始：</string>
-    <string name="detail_score_count_format">%s人评分：</string>
+    <plurals name="detail_score_count_format">
+        <item quantity="other">%1$s 人评分：</item>
+    </plurals>
     <string name="detail_style">风格：</string>
 
     <!-- Collection Empty -->
@@ -195,11 +216,14 @@
     <!-- Comparison Camera Picker -->
     <string name="comparison_picker_title">选择地点</string>
     <string name="comparison_picker_empty">暂无保存的地点</string>
-    <string name="comparison_picker_empty_hint">先收藏一些巡礼地点才能使用对比相机</string>
+    <string name="comparison_picker_empty_hint">收藏带图的巡礼地点后，就可以拍摄对比照。</string>
     <string name="camera_back">返回</string>
     <string name="comparison_gallery">相册</string>
 
     <!-- UI Demo -->
+    <string name="ui_demo_open">点击：%1$s</string>
+    <string name="ui_demo_more">更多：%1$s</string>
+    <string name="ui_demo_info">展示 %1$d 种布局（1–9 张子卡片）</string>
     <string name="ui_demo_title">UI 演示</string>
     <string name="ui_demo_loading">正在加载数据…</string>
 
@@ -244,10 +268,10 @@
     <string name="devtools_desc_anr_test">阻塞主线程 10 秒以触发 ANR 上报</string>
 
     <!-- Search Result Card -->
-    <string name="card_air_date_format">%s开播</string>
-    <string name="card_air_date_platform_format">%1$s开播 · %2$s</string>
-    <string name="card_watching_count_format">%s人在追</string>
-    <string name="card_score_count_format">%s人打分</string>
+    <string name="card_air_date_format">%1$s 开播</string>
+    <string name="card_air_date_platform_format">%1$s 开播 · %2$s</string>
+    <string name="card_watching_count_format">%1$s 人在追</string>
+    <string name="card_score_count_format">%1$s 人打分</string>
 
     <!-- Recent Views -->
     <string name="recent_views_title">最近浏览</string>
@@ -267,8 +291,12 @@
     <string name="filter_tag_title">标签</string>
     <string name="filter_tag_hint">输入标签</string>
     <string name="filter_tag_add">添加</string>
-    <string name="filter_tag_limit">最多添加 %d 个标签</string>
-    <string name="filter_tag_too_long">标签长度不能超过 %d 个字符</string>
+    <plurals name="filter_tag_limit">
+        <item quantity="other">最多添加 %1$d 个标签</item>
+    </plurals>
+    <plurals name="filter_tag_too_long">
+        <item quantity="other">标签长度不能超过 %1$d 个字符</item>
+    </plurals>
     <string name="filter_tag_duplicate">标签已存在</string>
     <string name="filter_air_date_title">播出日期</string>
     <string name="filter_date_start">开始日期</string>

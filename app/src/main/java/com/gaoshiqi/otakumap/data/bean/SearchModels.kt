@@ -58,7 +58,7 @@ data class SearchSubject(
     val date: String? = null,
     val platform: String? = null,
     val image: String? = null,
-    val images: SearchImages? = null,
+    val images: Images? = null,
     val summary: String? = null,
     val rating: SearchRating? = null,
     val rank: Int? = null,
@@ -67,14 +67,6 @@ data class SearchSubject(
     val eps: Int? = null,
     val volumes: Int? = null,
     val nsfw: Boolean? = null
-)
-
-data class SearchImages(
-    val large: String? = null,
-    val common: String? = null,
-    val medium: String? = null,
-    val small: String? = null,
-    val grid: String? = null
 )
 
 data class SearchRating(

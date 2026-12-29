@@ -3,6 +3,8 @@ package com.gaoshiqi.otakumap.detail.viewmodel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gaoshiqi.otakumap.R
+import com.gaoshiqi.otakumap.utils.toRequestError
 import com.gaoshiqi.otakumap.data.api.NextClient
 import com.gaoshiqi.otakumap.data.bean.CommentData
 import kotlinx.coroutines.launch
@@ -45,7 +47,7 @@ class CommentsViewModel(private val mSubjectId: Int) : ViewModel() {
                 mComments = result.data
                 _state.value = CommentsState.Success(mComments)
             } catch (e: Exception) {
-                _state.value = CommentsState.Error(e.message ?: "加载失败")
+                _state.value = CommentsState.Error(e.toRequestError())
             }
         }
     }
@@ -60,7 +62,7 @@ class CommentsViewModel(private val mSubjectId: Int) : ViewModel() {
                 mComments = result.data
                 _state.value = CommentsState.Success(mComments)
             } catch (e: Exception) {
-                _state.value = CommentsState.Error(e.message ?: "刷新失败")
+                _state.value = CommentsState.Error(e.toRequestError(R.string.refresh_failed))
             }
         }
     }
@@ -81,7 +83,7 @@ class CommentsViewModel(private val mSubjectId: Int) : ViewModel() {
                 mComments = mComments + result.data
                 _state.value = CommentsState.Success(mComments)
             } catch (e: Exception) {
-                _state.value = CommentsState.LoadMoreError(e.message ?: "加载更多失败")
+                _state.value = CommentsState.LoadMoreError(e.toRequestError(R.string.load_more_failed))
             }
         }
     }

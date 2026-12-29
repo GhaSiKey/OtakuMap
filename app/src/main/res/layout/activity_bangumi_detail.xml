@@ -75,7 +75,7 @@
                             android:layout_marginTop="4dp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="2024-01-01" />
+                            tools:text="2024-01-01" />
 
 
                         <TextView
@@ -85,7 +85,7 @@
                             android:layout_marginTop="4dp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="3028人评分：" />
+                            tools:text="3028人评分：" />
 
                         <TextView
                             android:id="@+id/bangumi_score"
@@ -95,7 +95,7 @@
                             android:layout_marginTop="4dp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="9.9" />
+                            tools:text="9.9" />
 
                         <TextView
                             android:textSize="16sp"

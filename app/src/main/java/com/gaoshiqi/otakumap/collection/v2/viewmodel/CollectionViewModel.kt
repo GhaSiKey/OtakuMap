@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.room.AnimeEntity
 import com.gaoshiqi.room.AnimeMarkRepository
 import com.gaoshiqi.room.CollectionStatus
@@ -73,7 +74,7 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
                     } catch (e: Exception) {
                         // 错误处理:显示错误消息
                         Log.e("CollectionViewModel", "更新收藏状态失败", e)
-                        _state.update { it.copy(errorMessage = "更新状态失败: ${e.message}") }
+                        _state.update { it.copy(errorMessageResId = R.string.collection_update_status_failed) }
                     }
                 }
             }
@@ -90,7 +91,7 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
                         repository.removeAnimeMarkById(intent.animeId)
                     } catch (e: Exception) {
                         Log.e("CollectionViewModel", "删除收藏失败", e)
-                        _state.update { it.copy(errorMessage = "删除失败: ${e.message}") }
+                        _state.update { it.copy(errorMessageResId = R.string.collection_remove_failed) }
                     }
                 }
             }
@@ -120,7 +121,7 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
      * 清除错误消息
      */
     fun clearError() {
-        _state.update { it.copy(errorMessage = null) }
+        _state.update { it.copy(errorMessageResId = null) }
     }
 
     private fun sortList(list: List<AnimeEntity>, order: SortOrder): List<AnimeEntity> {

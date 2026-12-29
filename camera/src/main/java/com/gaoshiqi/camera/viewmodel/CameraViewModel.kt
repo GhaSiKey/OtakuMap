@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.gaoshiqi.camera.R
 import com.gaoshiqi.camera.util.PhotoManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,7 +93,7 @@ class CameraViewModel(
                 handleIntent(CameraIntent.CameraReady)
             } catch (e: Exception) {
                 Log.e(TAG, "Camera initialization failed", e)
-                handleIntent(CameraIntent.CameraError(e.message ?: "Camera initialization failed"))
+                handleIntent(CameraIntent.CameraError(context.getString(R.string.camera_initialization_failed)))
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -135,7 +136,7 @@ class CameraViewModel(
             )
         } catch (e: Exception) {
             Log.e(TAG, "Use case binding failed", e)
-            handleIntent(CameraIntent.CameraError(e.message ?: "Camera binding failed"))
+            handleIntent(CameraIntent.CameraError(context.getString(R.string.camera_binding_failed)))
         }
     }
 
@@ -235,7 +236,7 @@ class CameraViewModel(
                         _uiState.update {
                             it.copy(
                                 isCapturing = false,
-                                errorMessage = exception.message
+                                errorMessage = context.getString(R.string.camera_capture_failed)
                             )
                         }
                     }

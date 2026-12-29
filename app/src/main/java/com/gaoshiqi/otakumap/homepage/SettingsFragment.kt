@@ -57,10 +57,11 @@ class SettingsFragment : Fragment() {
         // 设置版本号
         try {
             val packageInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
-            val versionName = packageInfo.versionName
-            binding.tvAppVersion.text = getString(R.string.settings_version_format, versionName)
+            binding.tvAppVersion.text = packageInfo.versionName?.let {
+                getString(R.string.settings_version_format, it)
+            } ?: getString(R.string.settings_version_unknown)
         } catch (e: PackageManager.NameNotFoundException) {
-            binding.tvAppVersion.text = getString(R.string.settings_version_format, "Unknown")
+            binding.tvAppVersion.text = getString(R.string.settings_version_unknown)
         }
 
         // 开发者工具只存在于 debug 构建（src/debug），release 中始终隐藏
@@ -118,7 +119,7 @@ class SettingsFragment : Fragment() {
             }
             remaining <= 3 -> {
                 // 提示剩余次数
-                showToast(getString(R.string.developer_mode_remaining, remaining))
+                showToast(resources.getQuantityString(R.plurals.developer_mode_remaining, remaining, remaining))
             }
             else -> {
                 showToast(getString(R.string.settings_about_message), Toast.LENGTH_LONG)

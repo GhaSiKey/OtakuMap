@@ -48,6 +48,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -274,6 +277,7 @@ private fun ComparisonCameraControls(
         }
 
         // 拍照按钮
+        val shutterDescription = stringResource(R.string.camera_take_photo)
         Box(
             modifier = Modifier
                 .size(72.dp)
@@ -281,7 +285,12 @@ private fun ComparisonCameraControls(
                 .clip(CircleShape)
                 .background(if (canTakePhoto) Color.White else Color.Gray)
                 .border(4.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                .clickable(enabled = !isCapturing && canTakePhoto, onClick = onTakePhoto),
+                .semantics { contentDescription = shutterDescription }
+                .clickable(
+                    enabled = !isCapturing && canTakePhoto,
+                    role = Role.Button,
+                    onClick = onTakePhoto
+                ),
             contentAlignment = Alignment.Center
         ) {
             Box(

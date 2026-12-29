@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.gaoshiqi.otakumap.databinding.FragmentPointsBinding
+import com.gaoshiqi.otakumap.utils.BangumiUtils
 import com.gaoshiqi.otakumap.detail.adapter.BangumiPointAdapter
 import com.gaoshiqi.otakumap.detail.viewmodel.BangumiPointsState
 import com.gaoshiqi.otakumap.detail.viewmodel.BangumiPointsViewModel
@@ -56,6 +57,7 @@ class PointsFragment: Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
+        renderedEpisodes = null
         mBinding = FragmentPointsBinding.inflate(inflater, container, false)
         return mBinding.root
     }
@@ -97,7 +99,7 @@ class PointsFragment: Fragment() {
                     updateEpisodeChips()
                 }
                 is BangumiPointsState.ERROR -> {
-                    Toast.makeText(requireContext(), state.msg, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), state.error.text(requireContext()), Toast.LENGTH_SHORT).show()
                     mBinding.fabMap.hide()
                     mBinding.episodeScrollView.visibility = View.GONE
                     showEmpty()
@@ -136,9 +138,9 @@ class PointsFragment: Fragment() {
 
         mBinding.chipGroupEpisodes.removeAllViews()
 
-        episodes.forEachIndexed { index, episode ->
+        episodes.forEach { episode ->
             val chip = Chip(requireContext()).apply {
-                text = formatEpisodeDisplayName(episode)
+                text = BangumiUtils.episodeLabel(episode, context)
                 isCheckable = true
                 isClickable = true
                 
@@ -160,14 +162,6 @@ class PointsFragment: Fragment() {
         // 设置第一个Chip为默认选中
         if (episodes.isNotEmpty()) {
             mBinding.chipGroupEpisodes.check(mBinding.chipGroupEpisodes.getChildAt(0).id)
-        }
-    }
-
-    private fun formatEpisodeDisplayName(episode: String): String {
-        return when {
-            episode == "其他" -> "其他"
-            episode.matches("\\d+".toRegex()) -> "第${episode}集"
-            else -> episode
         }
     }
 

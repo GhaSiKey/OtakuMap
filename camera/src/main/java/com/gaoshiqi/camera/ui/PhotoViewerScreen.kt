@@ -236,7 +236,7 @@ private fun PhotoPage(photo: PhotoItem) {
     ) {
         GlideImage(
             model = photo.uri,
-            contentDescription = photo.fileName,
+            contentDescription = stringResource(R.string.camera_photo_description, photo.fileName),
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer(
@@ -269,7 +269,7 @@ private fun DeleteConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+                Text(stringResource(R.string.camera_cancel))
             }
         }
     )

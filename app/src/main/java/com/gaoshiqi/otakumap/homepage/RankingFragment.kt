@@ -82,7 +82,7 @@ class RankingFragment : Fragment() {
                 }
                 is TrendingState.Error -> {
                     binding.swipeRefreshLayout.isRefreshing = false
-                    Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), state.error.text(requireContext()), Toast.LENGTH_SHORT).show()
                     isLoadingMore = false
                 }
                 is TrendingState.LoadMore -> {
@@ -90,7 +90,7 @@ class RankingFragment : Fragment() {
                 }
                 is TrendingState.LoadMoreError -> {
                     isLoadingMore = false
-                    Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), state.error.text(requireContext()), Toast.LENGTH_SHORT).show()
                 }
                 is TrendingState.Loading -> {
                     binding.swipeRefreshLayout.isRefreshing = true
