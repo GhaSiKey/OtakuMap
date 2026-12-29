@@ -36,6 +36,8 @@ import com.gaoshiqi.otakumap.utils.KeyboardUtils
 import com.gaoshiqi.otakumap.utils.centerContentWithin
 import com.gaoshiqi.otakumap.widget.SearchHistoryTagGroupView
 import com.gaoshiqi.otakumap.widget.TagGroupView
+import com.gaoshiqi.otakumap.widget.hideRetry
+import com.gaoshiqi.otakumap.widget.showRetry
 import com.gaoshiqi.room.RecentViewEntity
 import com.gaoshiqi.room.SearchHistoryEntity
 import com.google.android.material.chip.Chip
@@ -49,8 +51,6 @@ class SearchActivity : AppCompatActivity() {
     private val mViewModel: SearchViewModel by viewModels()
     private val mAdapter = SearchResultAdapter()
     private val mRecentAdapter = RecentViewAdapter()
-    private var isLoadingMore = false
-    private var hasSearchResult = false
     private var isEditMode = false
 
     companion object {
@@ -83,11 +83,13 @@ class SearchActivity : AppCompatActivity() {
         initObserver()
         setupBackPressHandler()
         setupFilterResult()
-        handleTagIntent()
+        if (savedInstanceState == null) handleTagIntent()
     }
 
     private fun initView() {
-        mBinding.searchBar.requestFocus()
+        if (mViewModel.state.value is SearchState.Idle && !intent.hasExtra(EXTRA_TAG)) {
+            mBinding.searchBar.requestFocus()
+        }
         mBinding.rvSearchResult.adapter = mAdapter
         mBinding.rvSearchResult.layoutManager = LinearLayoutManager(this)
         mBinding.rvSearchResult.centerContentWithin()
@@ -98,7 +100,9 @@ class SearchActivity : AppCompatActivity() {
         setupFilterButton()
 
         Handler(Looper.getMainLooper()).postDelayed({
-            KeyboardUtils.showSoftKeyboard(this, mBinding.searchBar)
+            if (mBinding.searchBar.hasFocus() && mViewModel.state.value is SearchState.Idle) {
+                KeyboardUtils.showSoftKeyboard(this, mBinding.searchBar)
+            }
         }, 300)
     }
 
@@ -231,8 +235,6 @@ class SearchActivity : AppCompatActivity() {
             if (isEditMode) {
                 exitEditMode()
             }
-        } else if (hasSearchResult) {
-            mBinding.searchHistoryContainer.root.visibility = View.GONE
         } else {
             mBinding.searchHistoryContainer.root.visibility = View.VISIBLE
             val tags = history.map { TagGroupView.Tag(text = it.keyword) }
@@ -263,24 +265,20 @@ class SearchActivity : AppCompatActivity() {
         }
 
         mBinding.searchBar.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            private var hadQuery = false
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
+                hadQuery = !s.isNullOrBlank()
+            }
 
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
 
             override fun afterTextChanged(s: Editable?) {
                 val query = s?.toString()?.trim()
-                if (query.isNullOrEmpty()) {
-                    resetToInitialState()
+                if (hadQuery && query.isNullOrEmpty()) {
+                    mViewModel.handleIntent(SearchIntent.ClearQuery)
                 }
             }
         })
-    }
-
-    private fun resetToInitialState() {
-        hasSearchResult = false
-        mAdapter.setData(emptyList())
-        showEmpty()
-        updateHistoryVisibility()
     }
 
     private fun performSearch() {
@@ -310,7 +308,9 @@ class SearchActivity : AppCompatActivity() {
                 val layoutManager = recyclerView.layoutManager as LinearLayoutManager
                 val lastVisibleItem = layoutManager.findLastVisibleItemPosition()
                 val totalItemCount = layoutManager.itemCount
-                if (!isLoadingMore && lastVisibleItem >= totalItemCount - 2) {
+                if (mViewModel.state.value is SearchState.Success && totalItemCount > 0 &&
+                    lastVisibleItem >= totalItemCount - 2
+                ) {
                     mViewModel.handleIntent(SearchIntent.LoadMore)
                 }
             }
@@ -333,43 +333,39 @@ class SearchActivity : AppCompatActivity() {
         }
 
         mViewModel.state.observe(this) { state ->
+            mBinding.retryBar.hideRetry()
+            mBinding.idleContentContainer.visibility = if (state is SearchState.Idle) View.VISIBLE else View.GONE
             when (state) {
                 is SearchState.Error -> {
-                    Toast.makeText(this, state.error.text(this), Toast.LENGTH_LONG).show()
-                    isLoadingMore = false
-                    hasSearchResult = false
+                    mBinding.rvSearchResult.visibility = View.GONE
+                    mBinding.loadingStateView.showError(state.error.text(this)) {
+                        performSearch()
+                    }
+                }
+                SearchState.Idle -> {
                     mAdapter.setData(emptyList())
                     showEmpty()
                 }
-                SearchState.Idle -> {
-                    hasSearchResult = false
-                    showEmpty()
-                }
-                SearchState.LoadMore -> {
-                    isLoadingMore = true
+                is SearchState.LoadMore -> {
+                    if (mAdapter.itemCount == 0) mAdapter.setData(state.data)
+                    hideLoading()
                 }
                 is SearchState.LoadMoreError -> {
-                    Toast.makeText(this, state.error.text(this), Toast.LENGTH_LONG).show()
-                    isLoadingMore = false
+                    if (mAdapter.itemCount == 0) mAdapter.setData(state.data)
+                    hideLoading()
+                    mBinding.retryBar.showRetry(state.error) {
+                        mViewModel.handleIntent(SearchIntent.LoadMore)
+                    }
                 }
                 SearchState.Loading -> {
-                    hasSearchResult = false
                     mAdapter.setData(emptyList())
                     showLoading()
                 }
                 is SearchState.Success -> {
-                    isLoadingMore = false
-                    hasSearchResult = state.data.isNotEmpty()
-                    if (state.data.isEmpty()) {
-                        mAdapter.setData(emptyList())
-                        showNoResult()
-                    } else {
-                        mAdapter.setData(state.data)
-                        hideLoading()
-                    }
+                    mAdapter.setData(state.data)
+                    if (state.data.isEmpty()) showNoResult() else hideLoading()
                 }
             }
-            updateHistoryVisibility()
         }
 
         // 观察筛选状态 → 更新筛选图标
@@ -421,15 +417,8 @@ class SearchActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateHistoryVisibility() {
-        val history = mViewModel.searchHistory.value ?: emptyList()
-        updateHistoryView(history)
-        val recentViews = mViewModel.recentViews.value ?: emptyList()
-        updateRecentViewsVisibility(recentViews)
-    }
-
     private fun updateRecentViewsVisibility(recentViews: List<RecentViewEntity>) {
-        if (recentViews.isEmpty() || hasSearchResult) {
+        if (recentViews.isEmpty()) {
             mBinding.recentViewsContainer.root.visibility = View.GONE
         } else {
             mBinding.recentViewsContainer.root.visibility = View.VISIBLE

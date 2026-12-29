@@ -5,18 +5,33 @@ import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ImageButton
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
-import com.gaoshiqi.image.loadCover
+import com.gaoshiqi.image.loadSceneThumbnail
 import com.gaoshiqi.map.R
 import com.gaoshiqi.map.data.LitePoint
 import com.gaoshiqi.map.databinding.ItemLitePointBinding
 import com.gaoshiqi.map.utils.GoogleMapUtils
+import com.google.android.material.color.MaterialColors
+import java.util.Locale
 
 class LitePointAdapter(
     private val points: List<LitePoint>
 ) : RecyclerView.Adapter<LitePointAdapter.LitePointViewHolder>() {
 
     var onBookmarkClick: ((LitePoint, Int) -> Unit)? = null
+    internal var onPointClick: ((Int) -> Unit)? = null
+
+    private val episodeTimestamp = Regex("""[0-9]+:[0-5][0-9]""")
+    private val statePayload = Any()
+    internal var selectedPosition = RecyclerView.NO_POSITION
+        set(value) {
+            if (field == value) return
+            val previous = field
+            field = value
+            if (previous in points.indices) notifyItemChanged(previous, statePayload)
+            if (value in points.indices) notifyItemChanged(value, statePayload)
+        }
 
     private val bookmarkStates = mutableMapOf<Int, Boolean>()
 
@@ -28,7 +43,9 @@ class LitePointAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(litePoint: LitePoint, position: Int) {
-            binding.itemCover.loadCover(litePoint.image, R.drawable.placeholder_landscape)
+            binding.itemCover.loadSceneThumbnail(
+                litePoint.image, R.drawable.placeholder_landscape, binding.itemCoverStatus
+            )
             val unnamed = binding.root.context.getString(R.string.unnamed_point)
             binding.itemTitle.text = litePoint.displayName(unnamed)
 
@@ -39,7 +56,10 @@ class LitePointAdapter(
             val subtitle = buildSubtitle(litePoint)
             binding.itemSubtitle.text = subtitle
 
-            updateBookmarkIcon(binding.btnBookmark, bookmarkStates[position] == true)
+            bindState(position)
+            onPointClick?.let { select ->
+                binding.root.setOnClickListener { select(position) }
+            }
 
             binding.btnOpenMaps.setOnClickListener {
                 if (litePoint.geo.size >= 2) {
@@ -57,6 +77,11 @@ class LitePointAdapter(
             }
         }
 
+        fun bindState(position: Int) {
+            binding.root.isSelected = position == selectedPosition
+            updateBookmarkIcon(binding.btnBookmark, bookmarkStates[position] == true)
+        }
+
         private fun setupEpisodeBadge(point: LitePoint) {
             val ep = point.ep
             if (!ep.isNullOrBlank() && ep != "null") {
@@ -69,11 +94,14 @@ class LitePointAdapter(
                 val hue = getMarkerHue(colorIndex)
                 val color = hsvToRgb(hue)
 
-                // 创建带圆角和透明度的背景
+                // 不透明底色避免浅色标记（如黄、青）上的白字被背景图片淹没。
+                binding.itemEpisodeBadge.setTextColor(
+                    if (ColorUtils.calculateContrast(Color.WHITE, color) >= 4.5) Color.WHITE else Color.BLACK
+                )
                 val drawable = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = 12f * binding.root.context.resources.displayMetrics.density
-                    setColor(addAlpha(color, 0.9f))
+                    setColor(color)
                 }
                 binding.itemEpisodeBadge.background = drawable
             } else {
@@ -117,22 +145,15 @@ class LitePointAdapter(
             return Color.HSVToColor(hsv)
         }
 
-        private fun addAlpha(color: Int, alpha: Float): Int {
-            val alphaInt = (alpha * 255).toInt().coerceIn(0, 255)
-            return Color.argb(alphaInt, Color.red(color), Color.green(color), Color.blue(color))
-        }
-
         private fun buildSubtitle(point: LitePoint): String {
             val parts = mutableListOf<String>()
             if (point.subjectName.isNotEmpty()) {
                 parts.add(point.subjectName)
             }
             // 只显示时间，不显示集数（集数已在角标中）
-            val timeStr = point.s?.toIntOrNull()?.let { seconds ->
-                val min = seconds / 60
-                val sec = seconds % 60
-                String.format("%02d:%02d", min, sec)
-            }
+            val timeStr = point.s?.toIntOrNull()?.takeIf { it >= 0 }?.let { seconds ->
+                String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60)
+            } ?: point.s?.takeIf { episodeTimestamp.matches(it) }
             if (!timeStr.isNullOrEmpty()) {
                 parts.add(timeStr)
             }
@@ -151,17 +172,22 @@ class LitePointAdapter(
         holder.bind(points[position], position)
     }
 
+    override fun onBindViewHolder(holder: LitePointViewHolder, position: Int, payloads: MutableList<Any>) {
+        // 更新选中/收藏状态时保留封面和重试状态，不重新发起图片请求。
+        if (statePayload in payloads) holder.bindState(position) else onBindViewHolder(holder, position)
+    }
+
     override fun getItemCount() = points.size
 
     fun updateBookmarkState(position: Int, isSaved: Boolean) {
         bookmarkStates[position] = isSaved
-        notifyItemChanged(position)
+        notifyItemChanged(position, statePayload)
     }
 
     fun setBookmarkStates(states: Map<Int, Boolean>) {
         bookmarkStates.clear()
         bookmarkStates.putAll(states)
-        notifyDataSetChanged()
+        notifyItemRangeChanged(0, itemCount, statePayload)
     }
 
     fun setEpisodeColorMap(colorMap: Map<String, Int>) {
@@ -170,9 +196,14 @@ class LitePointAdapter(
     }
 
     private fun updateBookmarkIcon(button: ImageButton, isSaved: Boolean) {
-        button.setImageResource(
-            if (isSaved) R.drawable.ic_bookmark_filled
-            else R.drawable.ic_bookmark_border
-        )
+        button.contentDescription = button.context.getString(if (isSaved) R.string.unsave_point else R.string.save_point)
+        if (isSaved) {
+            button.setImageResource(R.drawable.ic_bookmark_filled)
+            button.clearColorFilter()
+        } else {
+            button.setImageResource(R.drawable.ic_bookmark_border)
+            val tint = MaterialColors.getColor(button, com.google.android.material.R.attr.colorOnSurfaceVariant)
+            button.setColorFilter(tint)
+        }
     }
 }

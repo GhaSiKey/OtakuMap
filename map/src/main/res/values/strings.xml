@@ -2,6 +2,7 @@
 <resources>
     <string name="close">Close</string>
     <string name="save_point">Save location</string>
+    <string name="unsave_point">Remove saved location</string>
     <string name="point_saved">Saved</string>
     <string name="point_unsaved">Removed from saved</string>
     <string name="point_save_failed">Operation failed</string>

@@ -112,7 +112,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:textColor="@color/black_40"
+                            android:textColor="@color/secondary_text"
                             android:textSize="12sp"
                             tools:text="排名 #1234" />
 
@@ -173,7 +173,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="@string/detail_air_date"
-                            android:textColor="@color/black_40"
+                            android:textColor="@color/secondary_text"
                             android:textSize="11sp" />
 
                         <TextView
@@ -215,7 +215,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="@string/detail_eps"
-                            android:textColor="@color/black_40"
+                            android:textColor="@color/secondary_text"
                             android:textSize="11sp" />
 
                         <TextView

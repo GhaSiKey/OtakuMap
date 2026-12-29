@@ -14,8 +14,9 @@
     <color name="gray_200">#EEEEEE</color>
     <color name="gray_f5">#F5F5F5</color>
 
+    <color name="secondary_text">#616161</color>
     <color name="score">#FF6D00</color>
-    <color name="black_20_only">#33000000</color>
+    <color name="cover_id_scrim">#B3000000</color>
     <color name="white_85_only">#FFFFFF</color>
 
     <color name="detail_bg">#F5F5F5</color>
@@ -28,7 +29,7 @@
     <color name="chip_selected_bg">#1976D2</color>
     <color name="chip_selected_text">#FFFFFF</color>
     <color name="chip_unselected_bg">#00000000</color>
-    <color name="chip_unselected_text">#616161</color>
+    <color name="chip_unselected_text">@color/secondary_text</color>
     <color name="chip_unselected_stroke">#BDBDBD</color>
     <color name="chip_selected_stroke">#1976D2</color>
 </resources>

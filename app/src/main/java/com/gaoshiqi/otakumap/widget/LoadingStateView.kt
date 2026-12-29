@@ -88,7 +88,7 @@ class LoadingStateView @JvmOverloads constructor(
 
             val textColor = getColor(
                 R.styleable.LoadingStateView_messageTextColor,
-                ContextCompat.getColor(context, R.color.black_40)
+                ContextCompat.getColor(context, R.color.secondary_text)
             )
             binding.tvStateMessage.setTextColor(textColor)
 
@@ -127,6 +127,7 @@ class LoadingStateView @JvmOverloads constructor(
      */
     fun showLoading(message: String? = null) {
         currentState = State.LOADING
+        onActionClickListener = null
         visibility = View.VISIBLE
 
         binding.ivStateIcon.visibility = View.GONE
@@ -205,6 +206,7 @@ class LoadingStateView @JvmOverloads constructor(
      */
     fun hide() {
         currentState = State.HIDDEN
+        onActionClickListener = null
         visibility = View.GONE
     }
 

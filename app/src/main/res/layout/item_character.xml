@@ -59,7 +59,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/black_40"
+                android:textColor="@color/secondary_text"
                 android:textSize="14sp"/>
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

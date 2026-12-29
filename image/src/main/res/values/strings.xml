@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="close">Close</string>
-    <string name="image_load_failed">Failed to load image</string>
     <string name="save_image">Save image</string>
     <string name="saving">Saving…</string>
     <string name="save_success">Image saved to gallery</string>
     <string name="save_failed">Save failed</string>
     <string name="permission_denied">Storage permission denied</string>
+    <string name="scene_image_missing">No image</string>
+    <string name="scene_image_retry">Image failed · Retry</string>
 </resources>

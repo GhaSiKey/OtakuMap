@@ -17,6 +17,7 @@ import com.gaoshiqi.otakumap.data.bean.SearchSubject
 import com.gaoshiqi.otakumap.detail.BangumiDetailActivity
 import com.gaoshiqi.otakumap.search.filter.SubjectType
 import com.gaoshiqi.otakumap.utils.BangumiUtils
+import com.gaoshiqi.otakumap.utils.bindSubjectTitles
 
 /**
  * 新版搜索结果 Adapter
@@ -70,8 +71,7 @@ class SearchResultViewHolder(val view: View) : RecyclerView.ViewHolder(view) {
         val imageUrl = data.images?.coverUrl ?: data.image?.takeIf { it.isNotBlank() }
         image.loadCover(imageUrl, R.drawable.placeholder_cover)
 
-        title.text = data.name
-        titleCn.text = data.nameCn
+        bindSubjectTitles(title, titleCn, data.name, data.nameCn)
         sidContainer.visibility = if (data.id == null) View.GONE else View.VISIBLE
         sid.text = data.id?.let { context.getString(R.string.item_id_format, it.toString()) }
 

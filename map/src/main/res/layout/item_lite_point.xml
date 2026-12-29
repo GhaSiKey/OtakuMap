@@ -1,107 +1,125 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    style="@style/MapPointCard"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
     android:layout_marginBottom="8dp"
+    app:cardBackgroundColor="?attr/colorSurfaceContainer"
     app:cardCornerRadius="12dp"
     app:cardElevation="4dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="wrap_content">
 
         <ImageView
             android:id="@+id/item_cover"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="@dimen/map_card_cover_height"
+            android:contentDescription="@null"
             android:scaleType="centerCrop"
             android:src="@drawable/placeholder_landscape"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- 集数标签（角标） -->
+        <TextView
+            android:id="@+id/item_cover_status"
+            style="@style/SceneImageStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="@id/item_cover"
+            app:layout_constraintEnd_toEndOf="@id/item_cover"
+            app:layout_constraintStart_toStartOf="@id/item_cover"
+            app:layout_constraintTop_toTopOf="@id/item_cover" />
+
         <TextView
             android:id="@+id/item_episode_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:paddingHorizontal="8dp"
             android:paddingVertical="4dp"
             android:textColor="@android:color/white"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone"
+            app:layout_constrainedWidth="true"
             app:layout_constraintEnd_toEndOf="@id/item_cover"
+            app:layout_constraintHorizontal_bias="1"
+            app:layout_constraintStart_toStartOf="@id/item_cover"
             app:layout_constraintTop_toTopOf="@id/item_cover"
             tools:background="#E6FF0000"
             tools:text="EP1"
             tools:visibility="visible" />
 
-        <!-- 地点名称 -->
-        <TextView
-            android:id="@+id/item_title"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="8dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/black_85"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toStartOf="@id/btn_bookmark"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/item_cover"
-            tools:text="たましん美術館" />
-
-        <!-- 收藏按钮 -->
-        <ImageButton
-            android:id="@+id/btn_bookmark"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginEnd="4dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/save_point"
-            android:src="@drawable/ic_bookmark_border"
-            app:layout_constraintBottom_toBottomOf="@id/item_title"
-            app:layout_constraintEnd_toStartOf="@id/btn_open_maps"
-            app:layout_constraintTop_toTopOf="@id/item_title" />
-
-        <!-- 打开地图按钮 -->
-        <ImageButton
-            android:id="@+id/btn_open_maps"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginEnd="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/open_in_maps"
-            android:src="@drawable/ic_open_in_maps"
-            app:layout_constraintBottom_toBottomOf="@id/item_title"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/item_title" />
-
-        <!-- 番剧名 · 集数时间 -->
-        <TextView
-            android:id="@+id/item_subtitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="12dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/black_40"
-            android:textSize="13sp"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="8dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/item_title"
-            tools:text="ダンダダン · EP1 02:58" />
+            app:layout_constraintTop_toBottomOf="@id/item_cover">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/item_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:text="たましん美術館" />
+
+                <TextView
+                    android:id="@+id/item_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="13sp"
+                    tools:text="ダンダダン · 02:58" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btn_bookmark"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/save_point"
+                android:src="@drawable/ic_bookmark_border" />
+
+            <ImageButton
+                android:id="@+id/btn_open_maps"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/open_in_maps"
+                android:src="@drawable/ic_open_in_maps"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

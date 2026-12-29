@@ -79,6 +79,16 @@ class PresentationCompatibilityTest {
     }
 
     @Test
+    fun glideCorrectsAnitabiUrlsFromOldBookmarks() {
+        val raw = "https://image.anitabi.cn/points/554779/aeacb502_1798302372385.webp&plan=h160"
+        val keys = Glide.get(app).registry.getModelLoaders(raw).mapNotNull {
+            it.buildLoadData(raw, 520, 293, Options())?.sourceKey
+        }.filterIsInstance<GlideUrl>()
+        assertTrue(keys.isNotEmpty())
+        keys.forEach { assertEquals(raw.replace("&plan=", "?plan="), it.cacheKey) }
+    }
+
+    @Test
     fun incompleteRowsBindWithoutStaleActorsImagesOrNullLabels() {
         val context = localized(Locale.US)
         val gson = Gson()

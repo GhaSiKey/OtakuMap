@@ -123,11 +123,6 @@ class ImageViewerActivity : AppCompatActivity() {
         binding.zoomableImageView.setOnClickListener {
             finishWithTransition()
         }
-
-        binding.zoomableImageView.setOnLongClickListener {
-            showBottomSheet()
-            true
-        }
     }
 
     private fun showBottomSheet() {
@@ -190,10 +185,14 @@ class ImageViewerActivity : AppCompatActivity() {
         supportFinishAfterTransition()
     }
 
-    private fun loadImage() {
+    private fun loadImage(retry: Boolean = false) {
         imageUrl = intent.getStringExtra(EXTRA_IMAGE_URL)
-        if (imageUrl.isNullOrEmpty()) {
-            showError()
+        binding.imageStatus.visibility = View.GONE
+        binding.zoomableImageView.setOnLongClickListener(null)
+        if (imageUrl.isNullOrBlank()) {
+            binding.progressBar.visibility = View.GONE
+            binding.imageStatus.setText(R.string.scene_image_missing)
+            binding.imageStatus.visibility = View.VISIBLE
             supportStartPostponedEnterTransition()
             return
         }
@@ -203,21 +202,24 @@ class ImageViewerActivity : AppCompatActivity() {
         ImageLoader.loadFullScreen(
             imageView = binding.zoomableImageView,
             url = imageUrl,
+            bypassDiskCache = retry,
             onSuccess = {
                 binding.progressBar.visibility = View.GONE
+                binding.zoomableImageView.setOnLongClickListener {
+                    showBottomSheet()
+                    true
+                }
                 // 图片加载完成，启动转场动画
                 supportStartPostponedEnterTransition()
             },
             onError = {
                 binding.progressBar.visibility = View.GONE
-                showError()
+                binding.imageStatus.setText(R.string.scene_image_retry)
+                binding.imageStatus.setOnClickListener { loadImage(retry = true) }
+                binding.imageStatus.visibility = View.VISIBLE
                 // 加载失败也要启动转场，否则界面会卡住
                 supportStartPostponedEnterTransition()
             }
         )
-    }
-
-    private fun showError() {
-        Toast.makeText(this, R.string.image_load_failed, Toast.LENGTH_SHORT).show()
     }
 }

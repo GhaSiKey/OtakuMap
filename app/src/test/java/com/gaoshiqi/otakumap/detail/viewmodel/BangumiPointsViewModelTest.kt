@@ -117,6 +117,14 @@ class BangumiPointsViewModelTest {
     }
 
     @Test
+    fun repairsMalformedSceneUrlBeforeBindingOrSaving() {
+        val src = "https://image.anitabi.cn/points/554779/aeacb502_1798302372385.webp&plan=h160"
+        val vm = BangumiPointsViewModel { listOf(points.first().copy(image = src)) }
+        vm.loadPoints(554779)
+        assertEquals(src.replace("&plan=", "?plan="), vm.getRawPoints().single().image)
+    }
+
+    @Test
     fun publishedPointsAreCopies_originalsUntouched() {
         val gate = CompletableDeferred<List<LitePoint>>()
         val vm = BangumiPointsViewModel { gate.await() }

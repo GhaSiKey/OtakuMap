@@ -12,6 +12,7 @@ import com.gaoshiqi.otakumap.data.bean.TrendingSubjectItem
 import com.gaoshiqi.otakumap.databinding.ItemTrendingCardBinding
 import com.gaoshiqi.otakumap.detail.BangumiDetailActivity
 import com.gaoshiqi.otakumap.utils.BangumiUtils
+import com.gaoshiqi.otakumap.utils.bindSubjectTitles
 
 class AnimeTrendingAdapter: ListAdapter<TrendingSubjectItem, TrendingViewHolder>(
     TrendingDiffCallback()) {
@@ -44,8 +45,7 @@ class TrendingViewHolder(
         mBinding.ivCover.loadCover(item.subject.images?.coverUrl, R.drawable.placeholder_cover)
         mBinding.tvRank.visibility = if ((position + 1) < 100) android.view.View.VISIBLE else android.view.View.GONE
         mBinding.tvRank.text = context.getString(R.string.rank_number, position + 1)
-        mBinding.tvTitle.text = item.subject.name
-        mBinding.tvTitleCn.text = item.subject.nameCN
+        bindSubjectTitles(mBinding.tvTitle, mBinding.tvTitleCn, item.subject.name, item.subject.nameCN)
         mBinding.tvSid.text = context.getString(R.string.item_id_format, item.subject.id.toString())
         mBinding.tvInfo.text = item.subject.info
         mBinding.tvScore.text = BangumiUtils.formatScore(item.subject.rating?.score, context)

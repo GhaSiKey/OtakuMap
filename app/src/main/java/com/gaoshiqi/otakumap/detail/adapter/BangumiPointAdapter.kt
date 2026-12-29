@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
-import com.gaoshiqi.image.loadCover
+import com.gaoshiqi.image.loadSceneThumbnail
 import com.gaoshiqi.image.viewer.ImageViewerActivity
 import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.utils.BangumiUtils
@@ -91,6 +91,7 @@ class BangumiPointAdapter(
 
     inner class PointViewHolder(itemView: View): RecyclerView.ViewHolder(itemView) {
         private val pointImage: ImageView = itemView.findViewById(R.id.pointImage)
+        private val imageStatus: TextView = itemView.findViewById(R.id.pointImageStatus)
         private val pointName: TextView = itemView.findViewById(R.id.pointName)
         private val pointId: TextView = itemView.findViewById(R.id.pointId)
         private val pointEp: TextView = itemView.findViewById(R.id.pointEpisode)
@@ -99,7 +100,7 @@ class BangumiPointAdapter(
             val context = itemView.context
             val imageUrl = point.image.takeIf { it.isNotBlank() }
             val title = point.displayName(context.getString(com.gaoshiqi.map.R.string.unnamed_point))
-            pointImage.loadCover(imageUrl, R.drawable.placeholder_landscape)
+            pointImage.loadSceneThumbnail(imageUrl, R.drawable.placeholder_landscape, imageStatus)
             pointName.text = title
             pointId.text = context.getString(R.string.item_id_format, point.id)
             pointEp.text = BangumiUtils.episodeTime(point.ep, point.s, context)

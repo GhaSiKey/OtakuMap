@@ -71,7 +71,7 @@
                             android:id="@+id/bangumi_air_date"
                             android:textSize="20sp"
                             android:textStyle="bold"
-                            android:textColor="@color/design_default_color_primary"
+                            android:textColor="?attr/colorPrimary"
                             android:layout_marginTop="4dp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -91,7 +91,7 @@
                             android:id="@+id/bangumi_score"
                             android:textSize="20sp"
                             android:textStyle="bold"
-                            android:textColor="@color/design_default_color_primary"
+                            android:textColor="?attr/colorPrimary"
                             android:layout_marginTop="4dp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -142,7 +142,7 @@
             app:tabMode="scrollable"
             app:tabRippleColor="@null"
             app:tabSelectedTextColor="@color/black"
-            app:tabTextColor="@color/black_20" />
+            app:tabTextColor="@color/secondary_text" />
 
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/view_pager"

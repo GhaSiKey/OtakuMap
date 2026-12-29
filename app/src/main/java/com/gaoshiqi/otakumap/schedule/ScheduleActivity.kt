@@ -3,7 +3,6 @@ package com.gaoshiqi.otakumap.schedule
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.WindowInsets
-import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.gaoshiqi.otakumap.databinding.ActivityScheduleBinding
@@ -32,9 +31,8 @@ class ScheduleActivity : AppCompatActivity() {
 
 
         initView()
-        initObserver()
 
-        viewModel.loadCalendarData()
+        viewModel.ensureLoaded()
     }
 
     private fun initView() {
@@ -53,11 +51,4 @@ class ScheduleActivity : AppCompatActivity() {
         mBinding.viewPager.setCurrentItem(dayOfWeek - 1, false)
     }
 
-    private fun initObserver() {
-        viewModel.errorMessage.observe(this) { errorMessage ->
-            errorMessage?.let {
-                Toast.makeText(this, it.text(this), Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
 }

@@ -10,34 +10,34 @@ import com.gaoshiqi.otakumap.utils.RequestError
 import com.gaoshiqi.otakumap.utils.toRequestError
 import kotlinx.coroutines.launch
 
-/**
- * Created by gaoshiqi
- * on 2025/5/30 11:43
- * email: gaoshiqi@bilibili.com
- */
-class CalendarViewModel: ViewModel() {
+sealed interface CalendarState {
+    data object Loading : CalendarState
+    data class Success(val days: List<CalendarResponse>) : CalendarState
+    data class Error(val error: RequestError) : CalendarState
+}
 
-    private val _calendarData = MutableLiveData<List<CalendarResponse>>(emptyList())
-    val calendarData: LiveData<List<CalendarResponse>> = _calendarData
+class CalendarViewModel(
+    private val fetch: suspend () -> List<CalendarResponse> = { BangumiClient.instance.getCalendar() }
+) : ViewModel() {
+    private val _state = MutableLiveData<CalendarState>()
+    val state: LiveData<CalendarState> = _state
 
-    private val _isLoading = MutableLiveData(false)
-    val isLoading: LiveData<Boolean> = _isLoading
+    // A single request serves all seven tabs. Reattaching a tab must not silently retry an error.
+    fun ensureLoaded() {
+        if (_state.value == null) load()
+    }
 
-    private val _errorMessage = MutableLiveData<RequestError?>(null)
-    val errorMessage: LiveData<RequestError?> = _errorMessage
+    fun retry() {
+        if (_state.value is CalendarState.Error) load()
+    }
 
-    fun loadCalendarData() {
+    private fun load() {
+        _state.value = CalendarState.Loading
         viewModelScope.launch {
-            _isLoading.value = true
-            _errorMessage.value = null
-
-            try {
-                val data = BangumiClient.instance.getCalendar()
-                _calendarData.value = data
+            _state.value = try {
+                CalendarState.Success(fetch())
             } catch (e: Exception) {
-                _errorMessage.value = e.toRequestError()
-            } finally {
-                _isLoading.value = false
+                CalendarState.Error(e.toRequestError())
             }
         }
     }

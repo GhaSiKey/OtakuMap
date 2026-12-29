@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.gaoshiqi.otakumap.data.api.AnitabiClient
 import com.gaoshiqi.otakumap.detail.adapter.PointListItem
 import com.gaoshiqi.map.data.LitePoint
+import com.gaoshiqi.otakumap.utils.normalizeAnitabiThumbnail
 import com.gaoshiqi.otakumap.utils.toRequestError
 import kotlinx.coroutines.launch
 
@@ -69,7 +70,7 @@ class BangumiPointsViewModel(
             point.copy(
                 id = id,
                 name = point.name.orEmpty(),
-                image = point.image.orEmpty(),
+                image = normalizeAnitabiThumbnail(point.image.orEmpty()),
                 geo = point.geo.orEmpty(),
                 subjectId = subjectId,
                 subjectName = subjectName,

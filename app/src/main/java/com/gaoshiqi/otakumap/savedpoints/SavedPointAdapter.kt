@@ -5,7 +5,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.gaoshiqi.image.loadCover
+import com.gaoshiqi.image.loadSceneThumbnail
 import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.databinding.ItemSavedPointBinding
 import com.gaoshiqi.room.SavedPointEntity
@@ -35,7 +35,9 @@ class SavedPointAdapter(
 
         fun bind(point: SavedPointEntity) {
             // 地点图片
-            binding.ivPointImage.loadCover(point.pointImage, R.drawable.placeholder_cover)
+            binding.ivPointImage.loadSceneThumbnail(
+                point.pointImage, R.drawable.placeholder_landscape, binding.pointImageStatus
+            )
 
             // 地点名称（优先中文名）
             binding.tvPointName.text = point.pointNameCn.ifBlank { point.pointName }.ifBlank {

@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -85,6 +84,7 @@ class PointsFragment: Fragment() {
                 }
                 is BangumiPointsState.SUCCESS -> {
                     if (state.data.isEmpty()) {
+                        pointList = null
                         showEmpty()
                         mBinding.fabMap.hide()
                         mBinding.episodeScrollView.visibility = View.GONE
@@ -99,10 +99,13 @@ class PointsFragment: Fragment() {
                     updateEpisodeChips()
                 }
                 is BangumiPointsState.ERROR -> {
-                    Toast.makeText(requireContext(), state.error.text(requireContext()), Toast.LENGTH_SHORT).show()
+                    pointList = null
                     mBinding.fabMap.hide()
                     mBinding.episodeScrollView.visibility = View.GONE
-                    showEmpty()
+                    mBinding.rvPoints.visibility = View.GONE
+                    mBinding.loadingStateView.showError(state.error.text(requireContext())) {
+                        mViewModel.loadPoints(mSubjectId)
+                    }
                 }
             }
         }

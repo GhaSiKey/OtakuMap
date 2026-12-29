@@ -8,7 +8,6 @@
     <string name="loading_state_empty">No data available</string>
     <string name="loading_state_error">Failed to load</string>
     <string name="loading_state_retry">Tap to retry</string>
-    <string name="loading_state_icon_desc">Status icon</string>
 
     <!-- CollectionFragment -->
     <string name="collection_empty_action">Explore more</string>
@@ -169,10 +168,6 @@
     </plurals>
     <string name="settings_privacy_policy">Privacy Policy</string>
     <string name="privacy_policy_open_failed">Unable to open the privacy policy. Please install a web browser.</string>
-
-    <!-- BangumiTodayActivity -->
-    <string name="loading_text">Loading...</string>
-    <string name="load_complete">Loading complete</string>
 
     <!-- LitePointAdapter -->
     <string name="coordinate_format">Coordinates: %1$s, %2$s</string>

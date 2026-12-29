@@ -1,50 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 横屏：地图在左，点位列表在右侧，避免 210dp 底部列表挤占地图高度 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 横屏：窄窗口至少留一半宽度给地图，平板侧栏不超过 380dp。 -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:map="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:baselineAligned="false"
-    android:orientation="horizontal">
+    android:layout_height="match_parent">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/map_container"
+    <fragment
+        android:id="@+id/map"
+        android:name="com.google.android.gms.maps.SupportMapFragment"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1">
+        map:layout_constraintEnd_toStartOf="@id/point_list"
+        map:layout_constraintStart_toStartOf="parent"
+        map:uiMapToolbar="false"
+        map:uiRotateGestures="true"
+        map:uiZoomControls="false" />
 
-        <fragment
-            android:id="@+id/map"
-            android:name="com.google.android.gms.maps.SupportMapFragment"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            map:uiMapToolbar="false"
-            map:uiZoomControls="false"
-            map:uiRotateGestures="true" />
+    <ImageButton
+        android:id="@+id/btn_back"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_back_button"
+        android:contentDescription="@string/back"
+        android:padding="12dp"
+        android:src="@drawable/ic_back"
+        map:layout_constraintStart_toStartOf="parent"
+        map:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
-            android:id="@+id/btn_back"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_back_button"
-            android:contentDescription="@string/back"
-            android:padding="8dp"
-            android:src="@drawable/ic_back"
-            map:layout_constraintStart_toStartOf="parent"
-            map:layout_constraintTop_toTopOf="parent" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <androidx.viewpager2.widget.ViewPager2
-        android:id="@+id/viewPager"
-        android:layout_width="@dimen/map_side_panel_width"
-        android:layout_height="match_parent"
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/panel_limit"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:background="?attr/colorSurface"
-        android:clipToPadding="false" />
+        map:layout_constraintGuide_percent="0.54" />
 
-</LinearLayout>
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/point_list"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurface"
+        android:clipToPadding="false"
+        android:padding="8dp"
+        android:saveEnabled="false"
+        map:layout_constraintEnd_toEndOf="parent"
+        map:layout_constraintHorizontal_bias="1"
+        map:layout_constraintStart_toStartOf="@id/panel_limit"
+        map:layout_constraintWidth_max="@dimen/map_side_panel_width" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

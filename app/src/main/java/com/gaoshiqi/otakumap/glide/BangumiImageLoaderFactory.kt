@@ -5,6 +5,7 @@ import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.ModelLoader
 import com.bumptech.glide.load.model.MultiModelLoaderFactory
 import com.bumptech.glide.load.model.stream.HttpGlideUrlLoader
+import com.gaoshiqi.otakumap.utils.normalizeAnitabiThumbnail
 import java.io.InputStream
 
 /** Only upgrade the known legacy Bangumi image host. Preserve escaped paths and queries. */
@@ -26,7 +27,8 @@ internal class BangumiImageLoaderFactory : HttpGlideUrlLoader.Factory() {
                 height: Int,
                 options: Options
             ): ModelLoader.LoadData<InputStream>? {
-                val url = upgradeBangumiImageUrl(model.cacheKey)
+                // Also repair links from bookmarks saved before the API fix.
+                val url = normalizeAnitabiThumbnail(upgradeBangumiImageUrl(model.cacheKey))
                 val request = if (url == model.cacheKey) model else GlideUrl(url) { model.headers }
                 return delegate.buildLoadData(request, width, height, options)
             }

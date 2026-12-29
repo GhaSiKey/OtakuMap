@@ -1,15 +1,15 @@
 package com.gaoshiqi.map
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.view.WindowInsets
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
@@ -17,6 +17,7 @@ import com.gaoshiqi.map.data.LitePoint
 import com.gaoshiqi.map.databinding.ActivityMapsBinding
 import com.gaoshiqi.map.widget.CustomInfoView
 import com.gaoshiqi.map.widget.LitePointAdapter
+import com.gaoshiqi.map.widget.PointSidePanel
 import com.gaoshiqi.room.SavedPointEntity
 import com.gaoshiqi.room.SavedPointRepository
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -25,6 +26,7 @@ import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapColorScheme
 import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.MarkerOptions
 import kotlinx.coroutines.launch
@@ -52,11 +54,11 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
     private lateinit var mBinding: ActivityMapsBinding
     private var mPoints: List<LitePoint> = emptyList()
 
-    // key 为 mPoints 中的下标（与 ViewPager 位置一致）。坐标无效的点位没有 Marker。
+    // 卡片和 Marker 都使用 mPoints 的原始下标，坐标无效的点位没有 Marker。
     private val mMarkersByPosition = mutableMapOf<Int, Marker>()
     private var mAdapter: LitePointAdapter? = null
     private var mCurrentPosition = 0
-    private var mPagerVertical = false
+    private var sidePanel: PointSidePanel? = null
 
     private val repository: SavedPointRepository by lazy {
         SavedPointRepository(this)
@@ -66,16 +68,16 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
     // 集数到颜色索引的映射
     private val episodeColorMap = mutableMapOf<String, Int>()
 
-    @SuppressLint("NewApi")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         mBinding = ActivityMapsBinding.inflate(layoutInflater)
         setContentView(mBinding.root)
-        mBinding.root.setOnApplyWindowInsetsListener { view, insets ->
-            val topInset = insets.getInsets(WindowInsets.Type.statusBars()).top
-            val bottomInset = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            view.setPadding(0, topInset, 0, bottomInset)
+        ViewCompat.setOnApplyWindowInsetsListener(mBinding.root) { view, insets ->
+            val safe = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
             insets
         }
 
@@ -87,16 +89,13 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
         mCurrentPosition = (savedInstanceState?.getInt(STATE_CURRENT_POSITION) ?: 0)
             .coerceIn(0, mPoints.lastIndex)
 
+        mBinding.btnBack.setOnClickListener { finish() }
+        initEpisodeColorMap()
+        setupPointCards()
+        loadBookmarkStates()
+
         val mapFragment = supportFragmentManager.findFragmentById(R.id.map) as SupportMapFragment
         mapFragment.getMapAsync(this)
-
-        // 初始化集数颜色映射
-        initEpisodeColorMap()
-
-        mBinding.btnBack.setOnClickListener { finish() }
-
-        setupViewPager()
-        loadBookmarkStates()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -114,58 +113,48 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
         return points.orEmpty()
     }
 
-    private fun setupViewPager() {
+    private fun setupPointCards() {
         val adapter = LitePointAdapter(mPoints)
         mAdapter = adapter
-
-        adapter.onBookmarkClick = { point, position ->
-            toggleBookmark(point, position)
-        }
-
-        // 传递集数颜色映射给 Adapter
+        adapter.onBookmarkClick = ::toggleBookmark
         adapter.setEpisodeColorMap(episodeColorMap)
 
-        mBinding.viewPager.adapter = adapter
-        mBinding.viewPager.offscreenPageLimit = 1
-        mBinding.viewPager.setCurrentItem(mCurrentPosition, false)
-        mPagerVertical = mBinding.viewPager.orientation == ViewPager2.ORIENTATION_VERTICAL
-        mBinding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                super.onPageSelected(position)
-                mCurrentPosition = position
-                highlightMarker(position)
-            }
+        mBinding.pointList?.let { list ->
+            sidePanel = PointSidePanel(list, adapter, mCurrentPosition, ::selectPoint)
+            return
+        }
+
+        val pager = requireNotNull(mBinding.viewPager)
+        pager.adapter = adapter
+        pager.offscreenPageLimit = 1
+        pager.setCurrentItem(mCurrentPosition, false)
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) = selectPoint(position)
         })
-        mBinding.viewPager.addItemDecoration(object : RecyclerView.ItemDecoration() {
+        pager.addItemDecoration(object : RecyclerView.ItemDecoration() {
             override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
-                // 横屏侧栏是竖向列表，间距加在上下；竖屏卡片加在左右
                 val gap = (10 * resources.displayMetrics.density).toInt()
-                if (mPagerVertical) {
-                    outRect.top = gap
-                    outRect.bottom = gap
-                } else {
-                    outRect.left = gap
-                    outRect.right = gap
-                }
+                outRect.left = gap
+                outRect.right = gap
             }
         })
-        mBinding.viewPager.setPageTransformer { page, position ->
-            // 缩放随距离增大而减小；位移方向与翻页方向一致
+        pager.setPageTransformer { page, position ->
             val scale = 1 - abs(position) * 0.15f
             page.scaleX = scale
             page.scaleY = scale
-            val offset = -(page.width.takeIf { !mPagerVertical } ?: page.height) * 0.15f * position
-            if (mPagerVertical) {
-                page.translationY = offset
-            } else {
-                page.translationX = offset
-            }
+            page.translationX = -page.width * 0.15f * position
         }
+    }
+
+    private fun selectPoint(position: Int) {
+        mCurrentPosition = position
+        highlightMarker(position)
     }
 
     override fun onMapReady(googleMap: GoogleMap) {
         mMap = googleMap
         googleMap.mapType = GoogleMap.MAP_TYPE_NORMAL
+        googleMap.setMapColorScheme(MapColorScheme.FOLLOW_SYSTEM)
 
         setupInfoWindowAdapter(googleMap)
 
@@ -182,16 +171,17 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
                     .alpha(0.6f)
             )
             marker?.let {
-                // tag 存点位在 mPoints 中的下标，点击 Marker 时用它定位 ViewPager
                 it.tag = index
                 mMarkersByPosition[index] = it
             }
         }
 
-        highlightMarker(mBinding.viewPager.currentItem)
+        highlightMarker(mCurrentPosition)
 
         googleMap.setOnMarkerClickListener { marker ->
-            (marker.tag as? Int)?.let { mBinding.viewPager.currentItem = it }
+            (marker.tag as? Int)?.let { position ->
+                sidePanel?.select(position) ?: mBinding.viewPager?.setCurrentItem(position, true)
+            }
             true
         }
     }
@@ -209,7 +199,7 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
     }
 
     /**
-     * 高亮 ViewPager 当前点位对应的 Marker。
+     * 高亮当前卡片对应的 Marker。
      * [position] 是 mPoints 下标；该点位坐标无效时没有 Marker，只取消其他高亮。
      */
     private fun highlightMarker(position: Int) {
