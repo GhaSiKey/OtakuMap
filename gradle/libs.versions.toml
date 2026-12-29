@@ -57,6 +57,7 @@ glide-ksp = { group = "com.github.bumptech.glide", name = "ksp", version = "4.16
 glide-compose = { group = "com.github.bumptech.glide", name = "compose", version = "1.0.0-beta01" }
 play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "playServicesMaps" }
 
+room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room_version" }
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room_version" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room_version" }
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room_version" }
@@ -99,6 +100,7 @@ firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
 
 [plugins]
+androidx-room = { id = "androidx.room", version.ref = "room_version" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 android-library = { id = "com.android.library", version.ref = "agp" }

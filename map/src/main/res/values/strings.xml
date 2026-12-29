@@ -5,7 +5,8 @@
     <string name="unsave_point">Remove saved location</string>
     <string name="point_saved">Saved</string>
     <string name="point_unsaved">Removed from saved</string>
-    <string name="point_save_failed">Operation failed</string>
+    <string name="point_read_failed">Could not load saved locations. Reopen the map to retry.</string>
+    <string name="point_save_failed">Could not update saved locations.</string>
     <string name="open_in_maps">Open in maps</string>
     <string name="open_maps_failed">Unable to open maps</string>
     <string name="comparison_camera">Take comparison photo</string>

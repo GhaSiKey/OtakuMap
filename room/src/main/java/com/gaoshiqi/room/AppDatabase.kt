@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [AnimeEntity::class, SavedPointEntity::class, SearchHistoryEntity::class, RecentViewEntity::class],
     version = 5,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class AppDatabase: RoomDatabase() {
     abstract fun animeDao(): AnimeDao
@@ -21,6 +21,43 @@ abstract class AppDatabase: RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS saved_points (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        subjectId INTEGER NOT NULL,
+                        subjectName TEXT NOT NULL,
+                        subjectCover TEXT NOT NULL,
+                        pointId TEXT NOT NULL,
+                        pointName TEXT NOT NULL,
+                        pointNameCn TEXT NOT NULL,
+                        pointImage TEXT NOT NULL,
+                        lat REAL NOT NULL,
+                        lng REAL NOT NULL,
+                        episode TEXT,
+                        timeInEpisode TEXT,
+                        savedTime INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS search_history (
+                        keyword TEXT NOT NULL PRIMARY KEY,
+                        searchTime INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
 
         /**
          * Migration from version 3 to 4:
@@ -55,19 +92,16 @@ abstract class AppDatabase: RoomDatabase() {
             }
         }
 
-        fun getDatabase(context: Context): AppDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "anime_database"
-                )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
-                    .fallbackToDestructiveMigration()
-                    .build()
-                INSTANCE = instance
-                instance
-            }
+        internal val migrations: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+
+        // Tests use the production builder with a separate file. A missing migration must never erase bookmarks.
+        internal fun create(context: Context, name: String): AppDatabase =
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name)
+                .addMigrations(*migrations.toTypedArray())
+                .build()
+
+        fun getDatabase(context: Context): AppDatabase = INSTANCE ?: synchronized(this) {
+            INSTANCE ?: create(context, "anime_database").also { INSTANCE = it }
         }
     }
 }

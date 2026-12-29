@@ -5,7 +5,8 @@
     <string name="unsave_point">取消收藏地点</string>
     <string name="point_saved">已收藏</string>
     <string name="point_unsaved">已取消收藏</string>
-    <string name="point_save_failed">操作失败</string>
+    <string name="point_read_failed">无法读取收藏状态，请重新打开地图重试。</string>
+    <string name="point_save_failed">更新地点收藏失败</string>
     <string name="open_in_maps">在地图中打开</string>
     <string name="open_maps_failed">无法打开地图</string>
     <string name="comparison_camera">拍摄对比照</string>

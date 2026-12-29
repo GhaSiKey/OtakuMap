@@ -6,11 +6,12 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.gaoshiqi.map.data.LitePoint
@@ -18,8 +19,6 @@ import com.gaoshiqi.map.databinding.ActivityMapsBinding
 import com.gaoshiqi.map.widget.CustomInfoView
 import com.gaoshiqi.map.widget.LitePointAdapter
 import com.gaoshiqi.map.widget.PointSidePanel
-import com.gaoshiqi.room.SavedPointEntity
-import com.gaoshiqi.room.SavedPointRepository
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
@@ -56,14 +55,8 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
 
     // 卡片和 Marker 都使用 mPoints 的原始下标，坐标无效的点位没有 Marker。
     private val mMarkersByPosition = mutableMapOf<Int, Marker>()
-    private var mAdapter: LitePointAdapter? = null
     private var mCurrentPosition = 0
     private var sidePanel: PointSidePanel? = null
-
-    private val repository: SavedPointRepository by lazy {
-        SavedPointRepository(this)
-    }
-    private val savedStates = mutableMapOf<Int, Boolean>()
 
     // 集数到颜色索引的映射
     private val episodeColorMap = mutableMapOf<String, Int>()
@@ -92,7 +85,6 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
         mBinding.btnBack.setOnClickListener { finish() }
         initEpisodeColorMap()
         setupPointCards()
-        loadBookmarkStates()
 
         val mapFragment = supportFragmentManager.findFragmentById(R.id.map) as SupportMapFragment
         mapFragment.getMapAsync(this)
@@ -115,9 +107,17 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
 
     private fun setupPointCards() {
         val adapter = LitePointAdapter(mPoints)
-        mAdapter = adapter
-        adapter.onBookmarkClick = ::toggleBookmark
         adapter.setEpisodeColorMap(episodeColorMap)
+        val subjectIds = mPoints.map { it.subjectId }.filter { it > 0 }.distinct()
+        if (subjectIds.isNotEmpty()) {
+            val model = PointBookmarkViewModel.from(this)
+            adapter.onBookmarkClick = model::setSaved
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    model.observe(subjectIds).collect { adapter.setBookmarks(it) }
+                }
+            }
+        }
 
         mBinding.pointList?.let { list ->
             sidePanel = PointSidePanel(list, adapter, mCurrentPosition, ::selectPoint)
@@ -269,54 +269,6 @@ class MapActivity : AppCompatActivity(), OnMapReadyCallback {
             ep.isNullOrBlank() || ep == "null" -> "其他"
             ep.matches("\\d+".toRegex()) -> ep
             else -> ep
-        }
-    }
-
-    private fun loadBookmarkStates() {
-        lifecycleScope.launch {
-            mPoints.forEachIndexed { index, point ->
-                if (point.subjectId != 0) {
-                    savedStates[index] = repository.isSaved(point.subjectId, point.id)
-                }
-            }
-            mAdapter?.setBookmarkStates(savedStates)
-        }
-    }
-
-    private fun toggleBookmark(point: LitePoint, position: Int) {
-        if (point.subjectId == 0) return
-
-        lifecycleScope.launch {
-            try {
-                val isSaved = savedStates[position] == true
-                if (isSaved) {
-                    val id = SavedPointEntity.generateId(point.subjectId, point.id)
-                    repository.removePointById(id)
-                    savedStates[position] = false
-                    Toast.makeText(this@MapActivity, R.string.point_unsaved, Toast.LENGTH_SHORT).show()
-                } else {
-                    val entity = SavedPointEntity(
-                        id = SavedPointEntity.generateId(point.subjectId, point.id),
-                        subjectId = point.subjectId,
-                        subjectName = point.subjectName,
-                        subjectCover = point.subjectCover,
-                        pointId = point.id,
-                        pointName = point.name,
-                        pointNameCn = point.cn ?: "",
-                        pointImage = point.image,
-                        lat = point.lat(),
-                        lng = point.lng(),
-                        episode = point.ep,
-                        timeInEpisode = point.s
-                    )
-                    repository.savePoint(entity)
-                    savedStates[position] = true
-                    Toast.makeText(this@MapActivity, R.string.point_saved, Toast.LENGTH_SHORT).show()
-                }
-                mAdapter?.updateBookmarkState(position, savedStates[position] == true)
-            } catch (e: Exception) {
-                Toast.makeText(this@MapActivity, R.string.point_save_failed, Toast.LENGTH_SHORT).show()
-            }
         }
     }
 }

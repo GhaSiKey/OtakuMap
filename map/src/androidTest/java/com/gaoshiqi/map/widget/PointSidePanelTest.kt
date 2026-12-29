@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.gaoshiqi.map.PointBookmarks
 import com.gaoshiqi.map.data.LitePoint
 import com.gaoshiqi.map.databinding.ItemLitePointBinding
 import org.junit.Assert.assertEquals
@@ -23,7 +24,7 @@ import kotlin.math.roundToInt
 class PointSidePanelTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val points = List(12) {
-        LitePoint("$it", null, "Location $it", "", "1", "60", emptyList(), subjectName = "Anime")
+        LitePoint("$it", null, "Location $it", "", "1", "60", listOf(35.0, 139.0), subjectId = 1, subjectName = "Anime")
     }
 
     private fun list(width: Int, height: Int, night: Boolean = false): RecyclerView {
@@ -90,11 +91,62 @@ class PointSidePanelTest {
     }
 
     @Test
+    fun bookmarkUpdatesUseStableIdsAndOnlyChangeMatchingRows() = instrumentation.runOnMainSync {
+        val list = list(1200, 720).apply { layoutManager = LinearLayoutManager(context) }
+        val point = points.first()
+        val adapter = LitePointAdapter(listOf(point, point.copy(subjectId = 2), point, point.copy(subjectId = 0)))
+        val writes = mutableListOf<Boolean>()
+        adapter.onBookmarkClick = { _, save -> writes.add(save) }
+        val holder = adapter.onCreateViewHolder(list, 0)
+        adapter.onBindViewHolder(holder, 0)
+        val button = ItemLitePointBinding.bind(holder.itemView).btnBookmark
+        assertFalse(button.isEnabled)
+        button.performClick()
+        assertTrue(writes.isEmpty())
+        adapter.setBookmarks(PointBookmarks(emptySet()))
+        adapter.onBindViewHolder(holder, 0)
+        assertTrue(button.isEnabled)
+        button.performClick()
+        assertEquals(listOf(true), writes)
+
+        val changed = mutableListOf<Int>()
+        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeChanged(positionStart: Int, itemCount: Int, payload: Any?) {
+                assertEquals(1, itemCount)
+                assertTrue(payload != null)
+                changed.add(positionStart)
+            }
+        })
+        adapter.setBookmarks(PointBookmarks(emptySet(), setOf("1_0")))
+        button.performClick() // a click before RecyclerView has rebound the disabled button
+        assertEquals(listOf(true), writes)
+        assertEquals(listOf(0, 2), changed)
+        changed.clear()
+        adapter.setBookmarks(PointBookmarks(setOf("1_0")))
+        assertEquals(listOf(0, 2), changed)
+        adapter.onBindViewHolder(holder, 0)
+        button.performClick()
+        assertEquals(listOf(true, false), writes)
+        adapter.onBindViewHolder(holder, 3)
+        assertEquals(View.GONE, button.visibility)
+        assertFalse(button.isEnabled)
+        adapter.onBindViewHolder(holder, 1)
+        assertTrue(button.isEnabled)
+        assertEquals(View.VISIBLE, button.visibility)
+        button.performClick()
+        assertEquals(listOf(true, false, true), writes)
+    }
+
+    @Test
     fun narrowCardKeepsActionsSeparateAndPortraitFillsPager() = instrumentation.runOnMainSync {
         val list = list(560, 300, night = true)
         val adapter = LitePointAdapter(points)
         var saved = -1
-        adapter.onBookmarkClick = { _, position -> saved = position }
+        adapter.onBookmarkClick = { point, shouldSave ->
+            assertTrue(shouldSave)
+            saved = point.id.toInt()
+        }
+        adapter.setBookmarks(PointBookmarks(savedIds = emptySet()))
         PointSidePanel(list, adapter, 0) { error("Button click selected the card") }
         list.render(230, 240)
         val card = ItemLitePointBinding.bind(list.getChildAt(0))

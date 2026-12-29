@@ -5,16 +5,16 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.gaoshiqi.camera.ComparisonCameraModule
 import com.gaoshiqi.camera.ComparisonPhotoData
 import com.gaoshiqi.map.data.LitePoint
 import com.gaoshiqi.map.databinding.FragmentMapBottomSheetBinding
 import com.gaoshiqi.map.utils.GoogleMapUtils
-import com.gaoshiqi.room.SavedPointEntity
-import com.gaoshiqi.room.SavedPointRepository
+import com.gaoshiqi.map.widget.bindBookmark
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
@@ -40,15 +40,9 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
 
     // 完整的地点信息（用于收藏功能）
     private var litePoint: LitePoint? = null
-    private var isSaved: Boolean = false
-    private var isSaveOperating: Boolean = false
 
     // MapView 是否已初始化
     private var isMapInitialized = false
-
-    private val repository: SavedPointRepository by lazy {
-        SavedPointRepository(requireContext())
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,7 +81,7 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
         )?.setBackgroundResource(android.R.color.transparent)
 
         // 延迟初始化地图，让弹窗先显示出来
-        view.post { initMapView() }
+        view.post { if (_binding?.root === view) initMapView() }
     }
 
     private fun initMapView() {
@@ -132,75 +126,22 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
 
     private fun setupSaveButton() {
         val point = litePoint
-        if (point == null || point.subjectId == 0) {
+        if (point == null || point.bookmarkId == null) {
             // 没有完整信息，隐藏收藏按钮
             binding.btnSave.visibility = View.GONE
             return
         }
 
-        // 检查是否已收藏（绑定 View 生命周期，弹窗关闭后自动取消）
+        val model = PointBookmarkViewModel.from(requireActivity())
+        val button = binding.btnSave
+        button.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
-            isSaved = repository.isSaved(point.subjectId, point.id)
-            updateSaveButtonState()
-        }
-
-        binding.btnSave.setOnClickListener {
-            if (isSaveOperating) return@setOnClickListener
-            toggleSaveState()
-        }
-    }
-
-    private fun toggleSaveState() {
-        val point = litePoint ?: return
-
-        // 写库不应被关闭弹窗打断，使用 Fragment 的 lifecycleScope；所有 View 访问都判空
-        lifecycleScope.launch {
-            isSaveOperating = true
-            _binding?.btnSave?.isEnabled = false
-            val appContext = requireContext().applicationContext
-
-            try {
-                if (isSaved) {
-                    // 取消收藏
-                    val id = SavedPointEntity.generateId(point.subjectId, point.id)
-                    repository.removePointById(id)
-                    isSaved = false
-                    Toast.makeText(appContext, com.gaoshiqi.map.R.string.point_unsaved, Toast.LENGTH_SHORT).show()
-                } else {
-                    // 添加收藏
-                    val entity = SavedPointEntity(
-                        id = SavedPointEntity.generateId(point.subjectId, point.id),
-                        subjectId = point.subjectId,
-                        subjectName = point.subjectName,
-                        subjectCover = point.subjectCover,
-                        pointId = point.id,
-                        pointName = point.name,
-                        pointNameCn = point.cn ?: "",
-                        pointImage = point.image,
-                        lat = point.lat(),
-                        lng = point.lng(),
-                        episode = point.ep,
-                        timeInEpisode = point.s
-                    )
-                    repository.savePoint(entity)
-                    isSaved = true
-                    Toast.makeText(appContext, com.gaoshiqi.map.R.string.point_saved, Toast.LENGTH_SHORT).show()
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                model.observe(listOf(point.subjectId)).collect { state ->
+                    button.bindBookmark(point, state, model::setSaved)
                 }
-                updateSaveButtonState()
-            } catch (e: Exception) {
-                Toast.makeText(appContext, com.gaoshiqi.map.R.string.point_save_failed, Toast.LENGTH_SHORT).show()
-            } finally {
-                isSaveOperating = false
-                _binding?.btnSave?.isEnabled = true
             }
         }
-    }
-
-    private fun updateSaveButtonState() {
-        _binding?.btnSave?.setImageResource(
-            if (isSaved) com.gaoshiqi.map.R.drawable.ic_bookmark_filled
-            else com.gaoshiqi.map.R.drawable.ic_bookmark_border
-        )
     }
 
     override fun onMapReady(googleMap: GoogleMap) {
@@ -228,11 +169,12 @@ class MapBottomSheetFragment : BottomSheetDialogFragment(), OnMapReadyCallback {
 
     override fun onPause() {
         super.onPause()
-        _binding?.map?.onPause()
+        if (isMapInitialized) _binding?.map?.onPause()
     }
 
     override fun onDestroyView() {
-        _binding?.map?.onDestroy()
+        if (isMapInitialized) _binding?.map?.onDestroy()
+        isMapInitialized = false
         _binding = null
         super.onDestroyView()
     }
