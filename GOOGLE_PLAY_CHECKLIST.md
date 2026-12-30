@@ -3,7 +3,7 @@
 ## 项目信息
 - **应用名称**: 圣地巡礼 (OtakuMap)
 - **包名**: com.gaoshiqi.otakumap
-- **当前版本**: versionCode=3, versionName="1.2.0"
+- **当前版本**: versionCode=7, versionName="1.6.0"
 - **最低 SDK**: 24 (Android 7.0)
 - **目标 SDK**: 36 (Android 16)
 
@@ -52,8 +52,8 @@
   - `app/proguard-rules.pro`
 
 ### 7. 版本号同步
-- [ ] 更新 versionCode 和 versionName (Git 提交显示 1.3.0)
-- **相关文件**: `app/build.gradle.kts:19-20`
+- [x] 更新 versionCode 和 versionName：1.6.0（7）
+- **相关文件**: `app/build.gradle.kts:26-27`
 
 ---
 
