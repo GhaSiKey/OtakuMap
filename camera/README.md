@@ -104,12 +104,40 @@ dependencies {
 | 双击 | 未放大 | 放大到 2.5x |
 | 双击 | 已放大 | 恢复原始大小 |
 
+## 对比拍照（1.6.0）
+
+- 竖屏上下排列相机与参考图；横向可用空间充足时左右排列。两幅图均保持 16:9，快门获取的同一帧用于定格和合成，前置照片沿用相对冻结帧水平翻转一次的策略，后置及相册照片不额外翻转。预览视图宽度上限为 1920px，保存的是取景帧而非传感器全尺寸 RAW。普通相机仍使用独立的 CameraX 拍照流程。
+- [ComparisonImages](src/main/java/com/gaoshiqi/camera/comparison/ComparisonImages.kt) 通过 Glide 处理 EXIF 旋转和镜像、等比缩小，并限制宽高：相册选图 1920×1920、参考图 1280×1280、封面 240×320。小图不放大，选中照片不写入 Glide 内存/磁盘缓存。仅保留有尺寸上限的独立软件位图，释放请求时不会将 UI 正在使用的图片交回位图池。
+- [BitmapComposer](src/main/java/com/gaoshiqi/camera/util/BitmapComposer.kt) 直接将源图裁剪区域绘制到目标画布，不回收调用方提供的位图。拍立得默认成图为 1080×1393；封面无法读取时仍可合成。相册选图的「原图」指纠正方向、按上述上限缩放后重新编码的照片，不是源文件的逐字节副本，原文件不会被修改。
+- 相册返回早于参考图时，当前会话暂存选图 URI；参考图加载或重试成功后自动合成。退出时清除等待中的选图，URI 已失效则提示重新选择。选图不要求镜头已经出帧。
+- 集数去除首尾空白后，只给纯数字加 `EP`。保留 `OP`、`ED`、`MV`、`EP10 ED` 等标签；空值或字符串 `null` 不显示，也不额外添加分隔符。
+- 合成期间禁止重复拍照、选图和切换镜头。确认后先进入 `Saving`，保存中不能重拍、重复确认或返回。失败保留当前预览，可直接重试；成功才回传两个文件路径。Activity 配置变化保留预览，不保证进程被杀后恢复。
+- [嵌入式入口](src/main/java/com/gaoshiqi/camera/ComparisonCameraModule.kt) 在宿主内为每次打开单独管理 ViewModel 和图片选择回调。宿主配置重建时保持当前会话，关闭后重开同一地点或原地切换地点则开始新会话。保存成功时先交付一组路径，再通知关闭；取消只通知关闭。
+
 ## 照片存储
 
-- 存储位置：应用私有目录 `filesDir/camera_photos/`
-- 命名格式：`IMG_yyyyMMdd_HHmmss.jpg`
+- 存储位置：应用私有目录 `filesDir/camera_photos/`。系统相册导出仍需用户主动选择。
+- 普通照片命名为 `IMG_yyyyMMdd_HHmmss.jpg`。对比照按同组唯一前缀分别保存 `_comparison.jpg` 和 `_original.jpg`，JPEG 质量 95。
+- [ComparisonPhotoWriter](src/main/java/com/gaoshiqi/camera/util/ComparisonPhotoWriter.kt) 先写两个 `.tmp` 文件并检查压缩结果和长度，再发布为 JPEG。发布和相册列表读取使用同一把锁，失败或检测到取消时只清理本次创建的文件，不覆盖同名旧照片。这是进程内的失败回滚，不是断电或进程被强杀时的文件系统事务。
+- [PhotoManager](src/main/java/com/gaoshiqi/camera/util/PhotoManager.kt) 在保存对比照或读取相册列表时尝试清理，进程内同一私有目录每小时至多扫描一次。只清理直接子项中符合新旧暂存命名、修改时间有效且已超过 24 小时的普通单链接文件。写入期间跳过；不跟随符号链接，不清理目录、其他 `.tmp` 或任何 JPEG，即使只剩一张 JPEG 也不会猜测其归属。
 - 无需存储权限（Android 10+）
 - 注意：卸载应用时照片会被删除
+
+## 对比拍照回归测试
+
+`camera/src/androidTest` 使用独立的 `com.gaoshiqi.camera.test` 测试包。默认测试只读取生成的图片、私有临时目录和测试专用内容 URI；检查 JPEG 的 8 种 EXIF 方向、长图采样、重复合成、回收、保存失败、重试和同名冲突。
+
+[VirtualCameraTest](src/androidTest/java/com/gaoshiqi/camera/comparison/VirtualCameraTest.kt) 按应用自己开放快门的时刻立即取帧，核对重拍、切镜头、双击确认及前后摄像素方向；[EmbeddedCameraTest](src/androidTest/java/com/gaoshiqi/camera/comparison/EmbeddedCameraTest.kt) 使用 Compose 点击和测试图片回调，验证重建后预览仍在、关闭重开和替换点位后不会重放旧结果。两个用例默认不启用摄像头。仅在自建测试 AVD 使用 `-camera-front emulated -camera-back emulated` 启动、确认未关联真实摄像头后，显式指定模拟器并传入 `-e emulatedCamera true`。例如：
+
+```bash
+./gradlew :camera:assembleDebugAndroidTest
+adb -s "$TEST_SERIAL" install -r -t camera/build/outputs/apk/androidTest/debug/camera-debug-androidTest.apk
+adb -s "$TEST_SERIAL" shell pm grant com.gaoshiqi.camera.test android.permission.CAMERA
+adb -s "$TEST_SERIAL" shell am instrument -w -e emulatedCamera true com.gaoshiqi.camera.test/androidx.test.runner.AndroidJUnitRunner
+adb -s "$TEST_SERIAL" shell pm revoke com.gaoshiqi.camera.test android.permission.CAMERA
+```
+
+可附加 `-e expectedOrientation portrait` 或 `-e expectedOrientation landscape` 核对实际 Activity 方向。检查 `VirtualCameraTest` 和 `EmbeddedCameraTest` 确实执行，且测试报告无失败，不要只依赖 ADB 退出码。真实手机前后摄画面方向、低内存和系统图片选择器授权仍需实机验收。
 
 ## 权限要求
 
@@ -124,7 +152,7 @@ dependencies {
 使用 `PreviewView.bitmap` 在拍照瞬间捕获当前帧，覆盖在预览上方，避免用户看到拍照后的画面卡顿。
 
 ### 摄像头切换过渡
-切换摄像头时先定格当前画面，等待新摄像头绑定完成后再恢复实时预览，实现平滑过渡。
+对比相机切换时保留旧帧用于过渡，为新镜头创建独立的 `PreviewView`，使用 `COMPATIBLE` 模式。只有新视图收到 `STREAMING` 且参考图就绪时才允许拍照，绑定完成、旧视图回调或超时都不能启用快门。切换失败或等待超过 10 秒时允许切回其他镜头。
 
 ### 图片查看器边缘检测
 ```kotlin

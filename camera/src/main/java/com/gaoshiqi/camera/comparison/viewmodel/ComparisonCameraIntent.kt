@@ -21,12 +21,6 @@ sealed class ComparisonCameraIntent {
     /** 返回/关闭 */
     data object NavigateBack : ComparisonCameraIntent()
 
-    /** 相机初始化完成 */
-    data object CameraReady : ComparisonCameraIntent()
-
-    /** 相机初始化失败 */
-    data class CameraError(val message: String) : ComparisonCameraIntent()
-
     /** 重试加载参考图 */
     data object RetryLoadReference : ComparisonCameraIntent()
 

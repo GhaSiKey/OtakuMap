@@ -11,9 +11,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gaoshiqi.camera.ComparisonCameraModule
@@ -76,7 +73,8 @@ class ComparisonCameraActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val referenceImageUrl = intent.getStringExtra(EXTRA_REFERENCE_IMAGE_URL) ?: run {
+        val referenceImageUrl = intent.getStringExtra(EXTRA_REFERENCE_IMAGE_URL)
+        if (referenceImageUrl.isNullOrBlank()) {
             Toast.makeText(this, R.string.comparison_missing_reference_image, Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -107,39 +105,21 @@ class ComparisonCameraActivity : ComponentActivity() {
                         )
                     )
 
-                    val uiState by viewModel.uiState.collectAsState()
-
-                    // 显示保存成功提示并返回结果
-                    LaunchedEffect(uiState.captureState) {
-                        val captureState = uiState.captureState
-                        if (captureState is CaptureState.Saved) {
-                            Toast.makeText(
-                                this@ComparisonCameraActivity,
-                                R.string.comparison_photo_saved,
-                                Toast.LENGTH_SHORT
-                            ).show()
-
-                            // 设置返回结果
-                            val resultIntent = Intent().apply {
-                                putExtra(
-                                    ComparisonCameraModule.EXTRA_COMPOSED_PHOTO_PATH,
-                                    captureState.composedPhotoPath
-                                )
-                                putExtra(
-                                    ComparisonCameraModule.EXTRA_ORIGINAL_PHOTO_PATH,
-                                    captureState.originalPhotoPath
-                                )
-                            }
-                            setResult(Activity.RESULT_OK, resultIntent)
-                        }
-                    }
-
                     ComparisonCameraScreen(
                         viewModel = viewModel,
                         onClose = {
-                            // 如果没有保存成功，返回取消结果
-                            if (uiState.captureState !is CaptureState.Saved) {
+                            // Deliver both paths before finish(), in the same effect that closes the screen.
+                            val result = viewModel.uiState.value.captureState as? CaptureState.Saved
+                            if (result == null) {
                                 setResult(Activity.RESULT_CANCELED)
+                            } else {
+                                setResult(Activity.RESULT_OK, Intent().apply {
+                                    putExtra(ComparisonCameraModule.EXTRA_COMPOSED_PHOTO_PATH, result.composedPhotoPath)
+                                    putExtra(ComparisonCameraModule.EXTRA_ORIGINAL_PHOTO_PATH, result.originalPhotoPath)
+                                })
+                                Toast.makeText(
+                                    this@ComparisonCameraActivity, R.string.comparison_photo_saved, Toast.LENGTH_SHORT
+                                ).show()
                             }
                             finish()
                         }

@@ -3,14 +3,24 @@ package com.gaoshiqi.camera
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.LocalActivity
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gaoshiqi.camera.comparison.ComparisonCameraActivity
 import com.gaoshiqi.camera.comparison.ui.ComparisonCameraScreen
+import com.gaoshiqi.camera.comparison.viewmodel.CaptureState
 import com.gaoshiqi.camera.comparison.viewmodel.ComparisonCameraViewModel
 import com.gaoshiqi.camera.gallery.GalleryActivity
+import java.util.UUID
 
 /**
  * 对比拍照所需的圣地数据
@@ -221,29 +231,63 @@ object ComparisonCameraModule {
         onPhotoSaved: (composedPath: String, originalPath: String?) -> Unit = { _, _ -> },
         onClose: () -> Unit
     ) {
-        val context = LocalContext.current.applicationContext
-        val viewModel: ComparisonCameraViewModel = viewModel(
-            factory = ComparisonCameraViewModel.Factory(
-                context = context,
-                referenceImageUrl = data.referenceImageUrl,
-                pointName = data.pointName,
-                subjectName = data.subjectName,
-                subjectCover = data.subjectCover,
-                episode = data.episode,
-                lat = data.lat,
-                lng = data.lng
+        // The host may open the same point repeatedly, or replace point A with point B in place.
+        // Scope the picker registration as well as the ViewModel to one occurrence of the route.
+        key(data) {
+            val context = LocalContext.current.applicationContext
+            val activity = LocalActivity.current
+            val sessions = viewModel<EmbeddedCameraSessions>()
+            val id = rememberSaveable { UUID.randomUUID().toString() }
+            val owner = remember(sessions, id) { sessions.owner(id) }
+            DisposableEffect(sessions, id, activity) {
+                onDispose {
+                    if (activity?.isChangingConfigurations != true) sessions.release(id)
+                }
+            }
+            val model = viewModel<ComparisonCameraViewModel>(
+                viewModelStoreOwner = owner,
+                factory = ComparisonCameraViewModel.Factory(
+                    context = context,
+                    referenceImageUrl = data.referenceImageUrl,
+                    pointName = data.pointName,
+                    subjectName = data.subjectName,
+                    subjectCover = data.subjectCover,
+                    episode = data.episode,
+                    lat = data.lat,
+                    lng = data.lng
+                )
             )
-        )
-
-        ComparisonCameraScreen(
-            viewModel = viewModel,
-            onClose = onClose
-        )
+            ComparisonCameraScreen(model) {
+                val result = model.uiState.value.captureState as? CaptureState.Saved
+                if (result != null) onPhotoSaved(result.composedPhotoPath, result.originalPhotoPath)
+                onClose()
+            }
+        }
     }
 
     // Intent Extra Keys
     const val EXTRA_COMPOSED_PHOTO_PATH = "extra_composed_photo_path"
     const val EXTRA_ORIGINAL_PHOTO_PATH = "extra_original_photo_path"
+}
+
+/** Retain live route stores across configuration changes, not across dismiss/reopen. */
+internal class EmbeddedCameraSessions : ViewModel() {
+    private val owners = mutableMapOf<String, ViewModelStoreOwner>()
+
+    fun owner(id: String): ViewModelStoreOwner = owners.getOrPut(id) {
+        object : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }
+    }
+
+    fun release(id: String) {
+        owners.remove(id)?.viewModelStore?.clear()
+    }
+
+    override fun onCleared() {
+        owners.values.forEach { it.viewModelStore.clear() }
+        owners.clear()
+    }
 }
 
 /**

@@ -38,7 +38,10 @@
     <string name="comparison_missing_reference_image">缺少参考图</string>
     <string name="comparison_load_failed">参考图加载失败</string>
     <string name="comparison_compose_failed">对比照合成失败</string>
-    <string name="comparison_save_failed">对比照保存失败</string>
+    <string name="comparison_save_failed">照片未能完整保存，请点击重试。</string>
+    <string name="comparison_gallery_failed">无法打开这张照片，请重新选图。</string>
+    <string name="comparison_composing">正在合成对比照…</string>
+    <string name="comparison_saving">正在保存原图和对比照…</string>
     <string name="comparison_retry">重试</string>
     <string name="comparison_photo_saved">对比照已保存</string>
     <string name="comparison_pick_from_gallery">从相册选择照片</string>

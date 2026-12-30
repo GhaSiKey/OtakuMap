@@ -2,503 +2,341 @@ package com.gaoshiqi.camera.comparison.viewmodel
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
+import androidx.annotation.MainThread
+import androidx.annotation.StringRes
 import androidx.camera.core.AspectRatio
-import androidx.camera.core.Camera
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageCapture
+import androidx.camera.core.CameraState
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.bumptech.glide.Glide
+import com.gaoshiqi.camera.ComparisonPhotoResult
 import com.gaoshiqi.camera.R
+import com.gaoshiqi.camera.comparison.ComparisonImages
 import com.gaoshiqi.camera.util.BitmapComposer
 import com.gaoshiqi.camera.util.PhotoManager
 import com.gaoshiqi.camera.util.PolaroidMetadata
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.lang.ref.WeakReference
 
-/**
- * 对比拍照 ViewModel
- * 负责相机控制、参考图加载、图片合成等核心逻辑
- */
+/** All intents and state transitions run on the main thread. Decoding, drawing and JPEG IO do not. */
 class ComparisonCameraViewModel(
-    private val context: Context,
+    context: Context,
     private val referenceImageUrl: String,
-    private val pointName: String,
-    private val subjectName: String,
+    pointName: String,
+    subjectName: String,
     private val subjectCover: String,
-    private val episode: String?,
-    private val lat: Double,
-    private val lng: Double
+    episode: String?,
+    lat: Double,
+    lng: Double,
+    private val savePhotos: suspend (Bitmap, Bitmap) -> ComparisonPhotoResult =
+        PhotoManager(context.applicationContext)::saveComparison
 ) : ViewModel() {
-
-    companion object {
-        private const val TAG = "ComparisonCameraVM"
-    }
-
+    private val resources = context.applicationContext.resources
+    private val images = ComparisonImages(context.applicationContext)
+    private val metadata = PolaroidMetadata(pointName, subjectName, episode, lat, lng)
     private val _uiState = MutableStateFlow(
         ComparisonCameraUiState(
-            referenceImageUrl = referenceImageUrl,
-            pointName = pointName,
-            subjectName = subjectName,
-            subjectCover = subjectCover,
-            episode = episode,
-            lat = lat,
-            lng = lng
+            referenceImageUrl = referenceImageUrl, pointName = pointName, subjectName = subjectName,
+            subjectCover = subjectCover, episode = episode, lat = lat, lng = lng
         )
     )
     val uiState: StateFlow<ComparisonCameraUiState> = _uiState.asStateFlow()
+    private var previewView: WeakReference<PreviewView>? = null
+    private var referenceJob: Job? = null
+    private var composeJob: Job? = null
+    private var pendingGalleryUri: Uri? = null
+    private var closeDelivered = false
 
-    private val photoManager = PhotoManager(context)
-    private var cameraProvider: ProcessCameraProvider? = null
-    private var camera: Camera? = null
-    private var imageCapture: ImageCapture? = null
-    private var preview: Preview? = null
-    private var previewView: PreviewView? = null
-    private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
-
-    /** 缓存的参考图 Bitmap */
-    private var referenceBitmap: Bitmap? = null
-
-    /** 当前预览的合成图（用于保存） */
-    private var currentComposedBitmap: Bitmap? = null
-
-    /** 当前拍摄的原始相机照片（用于保存） */
-    private var currentOriginalBitmap: Bitmap? = null
+    /** A terminal result is delivered once even when Compose leaves and re-enters the tree. */
+    @MainThread
+    internal fun consumeClose(): Boolean {
+        if (!_uiState.value.shouldClose || closeDelivered) return false
+        closeDelivered = true
+        return true
+    }
 
     init {
-        loadReferenceImage()
+        loadReferenceImage(retry = false)
     }
 
+    @MainThread
     fun handleIntent(intent: ComparisonCameraIntent) {
+        val state = _uiState.value
+        if (state.shouldClose || state.captureState is CaptureState.Saving) return
+        val acceptsInput = state.screenState is ComparisonScreenState.Camera && !state.isComposing
         when (intent) {
-            is ComparisonCameraIntent.TakePhoto -> takePhoto()
-            is ComparisonCameraIntent.SwitchCamera -> switchCamera()
-            is ComparisonCameraIntent.ConfirmPhoto -> confirmPhoto()
-            is ComparisonCameraIntent.RetakePhoto -> retakePhoto()
-            is ComparisonCameraIntent.NavigateBack -> navigateBack()
-            is ComparisonCameraIntent.CameraReady -> onCameraReady()
-            is ComparisonCameraIntent.CameraError -> onCameraError(intent.message)
-            is ComparisonCameraIntent.RetryLoadReference -> loadReferenceImage()
-            is ComparisonCameraIntent.GalleryImageSelected -> composeWithGalleryImage(intent.uri)
-        }
-    }
-
-    /**
-     * 加载参考图片
-     */
-    private fun loadReferenceImage() {
-        _uiState.update { it.copy(referenceState = ReferenceImageState.Loading) }
-
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val bitmap = Glide.with(context)
-                    .asBitmap()
-                    .load(referenceImageUrl)
-                    .submit()
-                    .get()
-
-                referenceBitmap = bitmap
-                _uiState.update { it.copy(referenceState = ReferenceImageState.Success(bitmap)) }
-                Log.d(TAG, "Reference image loaded: ${bitmap.width}x${bitmap.height}")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to load reference image", e)
+            ComparisonCameraIntent.NavigateBack -> {
+                if (state.screenState is ComparisonScreenState.PhotoPreview) {
+                    retakePhoto()
+                } else {
+                    pendingGalleryUri = null
+                    referenceJob?.cancel()
+                    composeJob?.cancel()
+                    _uiState.update {
+                        it.copy(
+                            shouldClose = true,
+                            switchFrame = null,
+                            previewReady = false,
+                            captureState = CaptureState.Idle,
+                            referenceState = ReferenceImageState.Loading
+                        )
+                    }
+                }
+            }
+            ComparisonCameraIntent.ConfirmPhoto -> {
+                val preview = state.screenState as? ComparisonScreenState.PhotoPreview ?: return
+                confirmPhoto(preview)
+            }
+            ComparisonCameraIntent.RetakePhoto -> {
+                if (state.screenState is ComparisonScreenState.PhotoPreview) retakePhoto()
+            }
+            ComparisonCameraIntent.RetryLoadReference -> {
+                if (state.referenceState is ReferenceImageState.Error) loadReferenceImage(retry = true)
+            }
+            ComparisonCameraIntent.TakePhoto -> if (state.canTakePhoto) composePhoto(null)
+            is ComparisonCameraIntent.GalleryImageSelected -> if (acceptsInput) {
+                // A recreated host can receive the picker result before the reference finishes loading.
+                pendingGalleryUri = intent.uri
+                composePendingSelection()
+            }
+            ComparisonCameraIntent.SwitchCamera -> if (acceptsInput && !state.isSwitchingCamera) {
+                val facing = if (state.lensFacing == ComparisonLensFacing.BACK) {
+                    ComparisonLensFacing.FRONT
+                } else ComparisonLensFacing.BACK
+                val frozen = if (state.previewReady) currentFrame() else null
                 _uiState.update {
                     it.copy(
-                        referenceState = ReferenceImageState.Error(context.getString(R.string.comparison_load_failed))
+                        isSwitchingCamera = true, previewReady = false, switchFrame = frozen,
+                        lensFacing = facing, captureState = CaptureState.Idle
                     )
                 }
             }
         }
     }
 
-    /**
-     * 绑定相机
-     * 使用 16:9 比例以便与参考图保持一致
-     */
-    fun bindCamera(
-        lifecycleOwner: LifecycleOwner,
-        previewView: PreviewView
-    ) {
-        this.previewView = previewView
-        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-        cameraProviderFuture.addListener({
+    private fun loadReferenceImage(retry: Boolean) {
+        _uiState.update { it.copy(referenceState = ReferenceImageState.Loading) }
+        referenceJob = viewModelScope.launch {
             try {
-                cameraProvider = cameraProviderFuture.get()
-                bindCameraUseCases(lifecycleOwner, previewView)
-                handleIntent(ComparisonCameraIntent.CameraReady)
+                val bitmap = images.reference(referenceImageUrl, retry)
+                _uiState.update { it.copy(referenceState = ReferenceImageState.Success(bitmap)) }
+                composePendingSelection()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Camera initialization failed", e)
-                handleIntent(
-                    ComparisonCameraIntent.CameraError(context.getString(R.string.camera_initialization_failed))
-                )
+                _uiState.update {
+                    it.copy(referenceState = ReferenceImageState.Error(resources.getString(R.string.comparison_load_failed)))
+                }
             }
-        }, ContextCompat.getMainExecutor(context))
-    }
-
-    private fun bindCameraUseCases(
-        lifecycleOwner: LifecycleOwner,
-        previewView: PreviewView
-    ) {
-        val provider = cameraProvider ?: return
-
-        val lensFacing = when (_uiState.value.lensFacing) {
-            ComparisonLensFacing.BACK -> CameraSelector.LENS_FACING_BACK
-            ComparisonLensFacing.FRONT -> CameraSelector.LENS_FACING_FRONT
-        }
-
-        val cameraSelector = CameraSelector.Builder()
-            .requireLensFacing(lensFacing)
-            .build()
-
-        // 使用 16:9 比例
-        preview = Preview.Builder()
-            .setTargetAspectRatio(AspectRatio.RATIO_16_9)
-            .build()
-            .also {
-                it.surfaceProvider = previewView.surfaceProvider
-            }
-
-        imageCapture = ImageCapture.Builder()
-            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-            .setTargetAspectRatio(AspectRatio.RATIO_16_9)
-            .build()
-
-        try {
-            provider.unbindAll()
-            camera = provider.bindToLifecycle(
-                lifecycleOwner,
-                cameraSelector,
-                preview,
-                imageCapture
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Use case binding failed", e)
-            handleIntent(
-                ComparisonCameraIntent.CameraError(context.getString(R.string.camera_binding_failed))
-            )
         }
     }
 
-    fun rebindCamera(lifecycleOwner: LifecycleOwner, previewView: PreviewView) {
-        bindCameraUseCases(lifecycleOwner, previewView)
+    private fun composePendingSelection() {
+        val uri = pendingGalleryUri ?: return
+        val state = _uiState.value
+        if (state.shouldClose || state.referenceState !is ReferenceImageState.Success) return
+        pendingGalleryUri = null
+        composePhoto(uri)
     }
 
-    fun onCameraSwitchComplete() {
-        _uiState.update { it.copy(isSwitchingCamera = false) }
+    private fun currentFrame(): Bitmap? = try {
+        previewView?.get()?.takeIf { it.previewStreamState.value == PreviewView.StreamState.STREAMING }?.bitmap
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Preview frame unavailable", e)
+        null
     }
 
-    /**
-     * 拍照并合成
-     */
-    private fun takePhoto() {
-        val refBitmap = referenceBitmap ?: return
-        val cameraBitmap = previewView?.bitmap ?: run {
+    /** Each lens gets a fresh PreviewView. A completed bind is not a frame-ready signal. */
+    @MainThread
+    internal fun bindCamera(owner: LifecycleOwner, view: PreviewView, lens: ComparisonLensFacing): () -> Unit {
+        val active = WeakReference(view)
+        previewView = active
+        _uiState.update { it.copy(previewReady = false) }
+        val app = view.context.applicationContext
+        val future = ProcessCameraProvider.getInstance(app)
+        var provider: ProcessCameraProvider? = null
+        var preview: Preview? = null
+        var cameraInfo: CameraInfo? = null
+        fun isCurrent(): Boolean = previewView === active && owner.lifecycle.currentState != Lifecycle.State.DESTROYED &&
+            _uiState.value.let { !it.shouldClose && it.lensFacing == lens && it.screenState is ComparisonScreenState.Camera }
+
+        fun reportFailure(@StringRes error: Int) {
+            if (!isCurrent()) return
             _uiState.update {
-                it.copy(captureState = CaptureState.Error(context.getString(R.string.camera_capture_failed)))
+                it.copy(
+                    previewReady = false, isSwitchingCamera = false, switchFrame = null,
+                    errorMessage = resources.getString(error)
+                )
             }
-            return
         }
-
-        _uiState.update { it.copy(captureState = CaptureState.Capturing) }
-
-        // 在后台线程合成图片
-        viewModelScope.launch(Dispatchers.Default) {
+        // Some unavailable devices stay pending without returning an error. Allow switching
+        // back after a timeout, but never treat elapsed time as evidence of a valid frame.
+        val timeout = Runnable {
+            if (_uiState.value.isSwitchingCamera) reportFailure(R.string.camera_binding_failed)
+        }
+        if (_uiState.value.isSwitchingCamera) view.postDelayed(timeout, SWITCH_TIMEOUT_MS)
+        val streamObserver = Observer<PreviewView.StreamState> { stream ->
+            if (!isCurrent()) return@Observer
+            if (stream == PreviewView.StreamState.STREAMING) {
+                view.removeCallbacks(timeout)
+                _uiState.update {
+                    it.copy(previewReady = true, isSwitchingCamera = false, switchFrame = null, errorMessage = null)
+                }
+            } else {
+                _uiState.update { it.copy(previewReady = false) }
+            }
+        }
+        val cameraObserver = Observer<CameraState> { state ->
+            if (state.error != null) reportFailure(R.string.camera_binding_failed)
+        }
+        future.addListener({
+            if (!isCurrent()) return@addListener
             try {
-                _uiState.update { it.copy(captureState = CaptureState.Composing) }
-
-                val isFrontCamera = _uiState.value.lensFacing == ComparisonLensFacing.FRONT
-
-                // 先处理原图（前置摄像头需要镜像）
-                val originalBitmap = if (isFrontCamera) {
-                    BitmapComposer.mirrorBitmap(cameraBitmap)
-                } else {
-                    cameraBitmap
-                }
-
-                // 尝试加载番剧封面（用于拍立得风格）
-                val coverBitmap: Bitmap? = if (subjectCover.isNotBlank()) {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            Glide.with(context)
-                                .asBitmap()
-                                .load(subjectCover)
-                                .submit()
-                                .get()
-                        }
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Failed to load cover image, will compose without it", e)
-                        null
-                    }
-                } else {
-                    null
-                }
-
-                // 合成拍立得风格图片
-                val metadata = PolaroidMetadata(
-                    pointName = pointName,
-                    subjectName = subjectName,
-                    episode = episode,
-                    lat = lat,
-                    lng = lng
-                )
-                val composedBitmap = BitmapComposer.composePolaroidStyle(
-                    cameraImage = cameraBitmap,
-                    referenceImage = refBitmap,
-                    coverImage = coverBitmap,
-                    metadata = metadata,
-                    mirrorCamera = isFrontCamera
-                )
-
-                // 缓存原图和合成图用于保存
-                // 注意：不要 recycle cameraBitmap，因为 originalBitmap 可能就是它本身
-                currentOriginalBitmap = originalBitmap
-                currentComposedBitmap = composedBitmap
-
-                withContext(Dispatchers.Main) {
-                    _uiState.update {
-                        it.copy(
-                            captureState = CaptureState.Idle,
-                            screenState = ComparisonScreenState.PhotoPreview(composedBitmap)
-                        )
-                    }
-                }
+                val cameras = future.get()
+                provider = cameras
+                val selector = if (lens == ComparisonLensFacing.FRONT) {
+                    CameraSelector.DEFAULT_FRONT_CAMERA
+                } else CameraSelector.DEFAULT_BACK_CAMERA
+                val useCase = Preview.Builder().setTargetAspectRatio(AspectRatio.RATIO_16_9).build()
+                useCase.surfaceProvider = view.surfaceProvider
+                preview = useCase
+                cameraInfo = cameras.bindToLifecycle(owner, selector, useCase).cameraInfo
+                cameraInfo?.cameraState?.observe(owner, cameraObserver)
+                view.previewStreamState.observe(owner, streamObserver)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to compose images", e)
-                withContext(Dispatchers.Main) {
-                    _uiState.update {
-                        it.copy(
-                            captureState = CaptureState.Error(context.getString(R.string.comparison_compose_failed))
-                        )
-                    }
-                }
+                Log.e(TAG, "Camera binding failed", e)
+                reportFailure(if (provider == null) R.string.camera_initialization_failed else R.string.camera_binding_failed)
             }
+        }, ContextCompat.getMainExecutor(app))
+        return {
+            if (previewView === active) {
+                previewView = null
+                _uiState.update { it.copy(previewReady = false) }
+            }
+            view.removeCallbacks(timeout)
+            view.previewStreamState.removeObserver(streamObserver)
+            cameraInfo?.cameraState?.removeObserver(cameraObserver)
+            preview?.let { provider?.unbind(it) }
         }
     }
 
-    private fun switchCamera() {
-        _uiState.update {
-            it.copy(
-                isSwitchingCamera = true,
-                lensFacing = when (it.lensFacing) {
-                    ComparisonLensFacing.BACK -> ComparisonLensFacing.FRONT
-                    ComparisonLensFacing.FRONT -> ComparisonLensFacing.BACK
+    private fun composePhoto(uri: Uri?) {
+        val state = _uiState.value
+        val reference = (state.referenceState as? ReferenceImageState.Success)?.bitmap ?: return
+        val frame = if (uri == null) {
+            _uiState.update { it.copy(captureState = CaptureState.Capturing) }
+            val captured = currentFrame()
+            if (captured == null) {
+                fail(R.string.camera_capture_failed)
+                return
+            }
+            captured
+        } else null
+        _uiState.update { it.copy(captureState = CaptureState.Composing(frame)) }
+        composeJob = viewModelScope.launch {
+            val original = try {
+                when {
+                    uri != null -> images.gallery(uri)
+                    state.lensFacing == ComparisonLensFacing.FRONT -> withContext(Dispatchers.Default) {
+                        BitmapComposer.mirrorBitmap(requireNotNull(frame))
+                    }
+                    else -> requireNotNull(frame)
                 }
-            )
-        }
-    }
-
-    /**
-     * 确认保存照片
-     * 同时保存原图和合成图
-     */
-    private fun confirmPhoto() {
-        val composedBitmap = currentComposedBitmap ?: return
-        val originalBitmap = currentOriginalBitmap
-
-        viewModelScope.launch(Dispatchers.IO) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                fail(if (uri == null) R.string.camera_capture_failed else R.string.comparison_gallery_failed)
+                return@launch
+            }
+            val cover = if (subjectCover.isBlank()) null else try {
+                images.cover(subjectCover)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Optional artwork must not prevent the user from saving the comparison.
+                null
+            }
             try {
-                // 保存合成图
-                val composedFile = photoManager.createPhotoFile(suffix = "_comparison")
-                composedFile.outputStream().use { out ->
-                    composedBitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+                val composed = withContext(Dispatchers.Default) {
+                    ensureActive()
+                    BitmapComposer.composePolaroidStyle(original, reference, cover, metadata)
                 }
-                val composedPath = composedFile.absolutePath
-                Log.d(TAG, "Composed photo saved: $composedPath")
-
-                // 保存原图
-                var originalPath: String? = null
-                if (originalBitmap != null) {
-                    val originalFile = photoManager.createPhotoFile(suffix = "_original")
-                    originalFile.outputStream().use { out ->
-                        originalBitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
-                    }
-                    originalPath = originalFile.absolutePath
-                    Log.d(TAG, "Original photo saved: $originalPath")
+                _uiState.update {
+                    it.copy(
+                        captureState = CaptureState.Idle,
+                        previewReady = false, isSwitchingCamera = false, switchFrame = null,
+                        screenState = ComparisonScreenState.PhotoPreview(composed, original)
+                    )
                 }
-
-                withContext(Dispatchers.Main) {
-                    // 重置状态
-                    currentComposedBitmap = null
-                    currentOriginalBitmap = null
-                    // 保存成功后关闭页面
-                    _uiState.update {
-                        it.copy(
-                            captureState = CaptureState.Saved(
-                                composedPhotoPath = composedPath,
-                                originalPhotoPath = originalPath
-                            ),
-                            shouldClose = true
-                        )
-                    }
-                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to save photo", e)
-                withContext(Dispatchers.Main) {
-                    _uiState.update {
-                        it.copy(
-                            captureState = CaptureState.Error(context.getString(R.string.comparison_save_failed))
-                        )
-                    }
-                }
+                fail(R.string.comparison_compose_failed)
             }
         }
     }
 
-    /**
-     * 从相册选择的图片进行合成
-     */
-    private fun composeWithGalleryImage(uri: Uri) {
-        val refBitmap = referenceBitmap ?: return
-
-        _uiState.update { it.copy(captureState = CaptureState.Composing) }
-
-        viewModelScope.launch(Dispatchers.Default) {
+    private fun confirmPhoto(preview: ComparisonScreenState.PhotoPreview) {
+        // Claim the preview synchronously, before dispatching IO or waiting for a recomposition.
+        _uiState.update { it.copy(captureState = CaptureState.Saving) }
+        viewModelScope.launch {
             try {
-                val galleryBitmap = withContext(Dispatchers.IO) {
-                    decodeSampledBitmap(uri)
-                } ?: throw IllegalStateException("Failed to decode gallery image")
-
-                val coverBitmap: Bitmap? = if (subjectCover.isNotBlank()) {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            Glide.with(context)
-                                .asBitmap()
-                                .load(subjectCover)
-                                .submit()
-                                .get()
-                        }
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Failed to load cover image, will compose without it", e)
-                        null
-                    }
-                } else {
-                    null
+                val result = withContext(Dispatchers.IO) {
+                    savePhotos(preview.composedBitmap, preview.originalBitmap)
                 }
-
-                val metadata = PolaroidMetadata(
-                    pointName = pointName,
-                    subjectName = subjectName,
-                    episode = episode,
-                    lat = lat,
-                    lng = lng
-                )
-                val composedBitmap = BitmapComposer.composePolaroidStyle(
-                    cameraImage = galleryBitmap,
-                    referenceImage = refBitmap,
-                    coverImage = coverBitmap,
-                    metadata = metadata,
-                    mirrorCamera = false
-                )
-
-                currentOriginalBitmap = galleryBitmap
-                currentComposedBitmap = composedBitmap
-
-                withContext(Dispatchers.Main) {
-                    _uiState.update {
-                        it.copy(
-                            captureState = CaptureState.Idle,
-                            screenState = ComparisonScreenState.PhotoPreview(composedBitmap)
-                        )
-                    }
+                _uiState.update {
+                    it.copy(
+                        // The completed route needs only the paths, not three retained bitmaps.
+                        screenState = ComparisonScreenState.Camera,
+                        referenceState = ReferenceImageState.Loading,
+                        captureState = CaptureState.Saved(result.composedPhotoPath, result.originalPhotoPath),
+                        shouldClose = true
+                    )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to compose with gallery image", e)
-                withContext(Dispatchers.Main) {
-                    _uiState.update {
-                        it.copy(
-                            captureState = CaptureState.Error(context.getString(R.string.comparison_compose_failed))
-                        )
-                    }
-                }
+                // Keep the same preview so Retry needs neither the URI grant nor a second capture.
+                fail(R.string.comparison_save_failed)
             }
         }
     }
 
-    private fun decodeSampledBitmap(uri: Uri, maxWidth: Int = 1920): Bitmap? {
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
-        }
-
-        options.inSampleSize = calculateInSampleSize(options, maxWidth)
-        options.inJustDecodeBounds = false
-
-        return context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
-        }
-    }
-
-    private fun calculateInSampleSize(options: BitmapFactory.Options, maxWidth: Int): Int {
-        val width = options.outWidth
-        var inSampleSize = 1
-        while (width / inSampleSize > maxWidth) {
-            inSampleSize *= 2
-        }
-        return inSampleSize
-    }
-
-    /**
-     * 重新拍照
-     */
     private fun retakePhoto() {
-        // 不要 recycle bitmap，因为 Compose 可能还在绘制
-        // Bitmap 会在 GC 时自动回收
-        currentComposedBitmap = null
-        currentOriginalBitmap = null
-        _uiState.update {
-            it.copy(
-                screenState = ComparisonScreenState.Camera,
-                captureState = CaptureState.Idle
-            )
-        }
+        _uiState.update { it.copy(screenState = ComparisonScreenState.Camera, captureState = CaptureState.Idle) }
     }
 
-    private fun navigateBack() {
-        when (_uiState.value.screenState) {
-            is ComparisonScreenState.PhotoPreview -> {
-                retakePhoto()
-            }
-            is ComparisonScreenState.Camera -> {
-                _uiState.update { it.copy(shouldClose = true) }
-            }
-        }
-    }
-
-    private fun onCameraReady() {
-        _uiState.update { it.copy(errorMessage = null) }
-    }
-
-    private fun onCameraError(message: String) {
-        _uiState.update { it.copy(errorMessage = message) }
+    private fun fail(@StringRes message: Int) {
+        _uiState.update { it.copy(captureState = CaptureState.Error(resources.getString(message))) }
     }
 
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        cameraExecutor.shutdown()
-        // 不要 recycle bitmap：
-        // 1. referenceBitmap 由 Glide 管理，不应手动回收
-        // 2. currentComposedBitmap 可能还在被 Compose 绘制
-        // 它们会在 GC 时自动回收
+    companion object {
+        private const val TAG = "ComparisonCameraVM"
+        private const val SWITCH_TIMEOUT_MS = 10000L
     }
 
     class Factory(

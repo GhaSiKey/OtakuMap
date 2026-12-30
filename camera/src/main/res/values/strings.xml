@@ -39,7 +39,10 @@
     <string name="comparison_missing_reference_image">Missing reference image</string>
     <string name="comparison_load_failed">Could not load the reference image</string>
     <string name="comparison_compose_failed">Could not create the comparison photo</string>
-    <string name="comparison_save_failed">Could not save the comparison photo</string>
+    <string name="comparison_save_failed">Could not save both photos. Tap Retry to try again.</string>
+    <string name="comparison_gallery_failed">Could not open this photo. Choose another image.</string>
+    <string name="comparison_composing">Creating comparison…</string>
+    <string name="comparison_saving">Saving both photos…</string>
     <string name="comparison_retry">Retry</string>
     <string name="comparison_photo_saved">Comparison photo saved</string>
     <string name="comparison_pick_from_gallery">Pick from gallery</string>
