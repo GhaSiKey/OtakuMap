@@ -1,13 +1,15 @@
 package com.gaoshiqi.otakumap.utils
 
 import android.content.Context
+import android.icu.text.CompactDecimalFormat
+import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.data.bean.BangumiDetail
 import com.gaoshiqi.otakumap.widget.TagGroupView.Tag
-import java.text.SimpleDateFormat
+import java.text.DateFormat
+import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import com.gaoshiqi.otakumap.R
 
 /**
  * Created by gaoshiqi
@@ -16,19 +18,42 @@ import com.gaoshiqi.otakumap.R
  */
 object BangumiUtils {
 
-    /**
-     * 人数单位转换
-     * @param count Int
-     * @return result String
-     * 1000->1K, 1000000->1M, 1000000000->1B
-     */
-    fun convertCount(count: Int): String {
-        return when {
-            count >= 1_000_000_000 -> "%.2fB".format(count / 1_000_000_000.0).replace(Regex("\\.?0+\$"), "")
-            count >= 1_000_000 -> "%.2fM".format(count / 1_000_000.0).replace(Regex("\\.?0+\$"), "")
-            count >= 1_000 -> "%.2fK".format(count / 1_000.0).replace(Regex("\\.?0+\$"), "")
-            else -> count.toString()
+    /** Follow the UI locale (e.g. 12K / 1.2万), including after a locale change. */
+    private val countFormats = ThreadLocal<Pair<Locale, CompactDecimalFormat>>()
+
+    fun convertCount(count: Int, context: Context): String {
+        val locale = context.resources.configuration.locales[0]
+        val format = countFormats.get()?.takeIf { it.first == locale }?.second
+            ?: CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
+                .also { countFormats.set(locale to it) }
+        return format.format(count.toLong())
+    }
+
+    fun formatScore(score: Double?, context: Context): String {
+        if (score == null || !score.isFinite() || score <= 0) return context.getString(R.string.detail_no_score)
+        return NumberFormat.getNumberInstance(context.resources.configuration.locales[0]).apply {
+            minimumFractionDigits = 1
+            maximumFractionDigits = 2
+        }.format(score)
+    }
+
+    fun episodeLabel(episode: String?, context: Context): String = when {
+        episode.isNullOrBlank() || episode == "null" -> context.getString(R.string.episode_other)
+        episode.all { it in '0'..'9' } -> context.getString(R.string.episode_format, episode)
+        else -> episode // MV, OP1, EP10 ED, etc.
+    }
+
+    private val episodeTimestamp = Regex("""[0-9]+:[0-5][0-9]""")
+
+    fun episodeTime(episode: String?, seconds: String?, context: Context): String {
+        val label = episodeLabel(episode, context)
+        val time = seconds?.toIntOrNull()?.takeIf { it >= 0 }
+        val timestamp = when {
+            time != null -> String.format(Locale.ROOT, "%02d:%02d", time / 60, time % 60)
+            seconds != null && episodeTimestamp.matches(seconds) -> seconds
+            else -> return label
         }
+        return context.getString(R.string.episode_with_time, label, timestamp)
     }
 
     /**
@@ -67,7 +92,7 @@ object BangumiUtils {
 
     fun getTags(data: BangumiDetail): List<Tag> {
         val tags = mutableListOf<Tag>()
-        data.metaTags?.distinct()?.forEach { title ->
+        data.metaTags.orEmpty().filterNotNull().filter { it.isNotBlank() }.distinct().forEach { title ->
             tags.add(Tag(
                 text = title,
                 iconRes = com.gaoshiqi.otakumap.R.drawable.ic_vector_arrow_right
@@ -119,7 +144,7 @@ object BangumiUtils {
      * @param timestamp 时间戳（单位：秒）
      * @return 格式化后的时间字符串
      */
-    fun formatTimeByInterval(timestamp: Long): String {
+    fun formatTimeByInterval(timestamp: Long, context: Context): String {
         val now = Calendar.getInstance()
         val target = Calendar.getInstance()
         target.timeInMillis = timestamp * 1000 // 将秒转换为毫秒
@@ -129,11 +154,13 @@ object BangumiUtils {
         val diffInHours = diffInMinutes / 60
 
         return when {
-            diffInMinutes < 60 -> "${diffInMinutes}m ago"
-            diffInHours < 6 -> "${diffInHours}h ago"
-            isSameDay(now, target) -> "Today"
-            isPreviousDay(now, target) -> "Yesterday"
-            else -> SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(timestamp * 1000))
+            diffInMinutes <= 0 -> context.getString(R.string.date_just_now)
+            diffInMinutes < 60 -> context.getString(R.string.date_minutes_ago, diffInMinutes)
+            diffInHours < 6 -> context.getString(R.string.date_hours_ago, diffInHours)
+            isSameDay(now, target) -> context.getString(R.string.date_today)
+            isPreviousDay(now, target) -> context.getString(R.string.date_yesterday)
+            else -> DateFormat.getDateInstance(DateFormat.MEDIUM, context.resources.configuration.locales[0])
+                .format(Date(target.timeInMillis))
         }
     }
 

@@ -1,6 +1,5 @@
 package com.gaoshiqi.otakumap.trending
 
-import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.Toast
@@ -13,6 +12,7 @@ import com.gaoshiqi.otakumap.data.bean.TrendingSubjectItem
 import com.gaoshiqi.otakumap.databinding.ItemTrendingCardBinding
 import com.gaoshiqi.otakumap.detail.BangumiDetailActivity
 import com.gaoshiqi.otakumap.utils.BangumiUtils
+import com.gaoshiqi.otakumap.utils.bindSubjectTitles
 
 class AnimeTrendingAdapter: ListAdapter<TrendingSubjectItem, TrendingViewHolder>(
     TrendingDiffCallback()) {
@@ -40,21 +40,22 @@ class AnimeTrendingAdapter: ListAdapter<TrendingSubjectItem, TrendingViewHolder>
 class TrendingViewHolder(
     private val mBinding: ItemTrendingCardBinding
 ): RecyclerView.ViewHolder(mBinding.root) {
-    @SuppressLint("SetTextI18n")
     fun bind(position: Int, item: TrendingSubjectItem) {
-        mBinding.ivCover.loadCover(item.subject.images.large, R.drawable.placeholder_cover)
+        val context = itemView.context
+        mBinding.ivCover.loadCover(item.subject.images?.coverUrl, R.drawable.placeholder_cover)
         mBinding.tvRank.visibility = if ((position + 1) < 100) android.view.View.VISIBLE else android.view.View.GONE
-        mBinding.tvRank.text = (position + 1).toString()
-        mBinding.tvTitle.text = item.subject.name
-        mBinding.tvTitleCn.text = item.subject.nameCN
-        mBinding.tvSid.text = "ID: " + item.subject.id
+        mBinding.tvRank.text = context.getString(R.string.rank_number, position + 1)
+        bindSubjectTitles(mBinding.tvTitle, mBinding.tvTitleCn, item.subject.name, item.subject.nameCN)
+        mBinding.tvSid.text = context.getString(R.string.item_id_format, item.subject.id.toString())
         mBinding.tvInfo.text = item.subject.info
-        mBinding.tvScore.text = item.subject.rating.score.toString()
-        mBinding.tvScoreCount.text = BangumiUtils.convertCount(item.subject.rating.total) + "人打分"
+        mBinding.tvScore.text = BangumiUtils.formatScore(item.subject.rating?.score, context)
+        mBinding.tvScoreCount.text = context.getString(
+            R.string.card_score_count_format, BangumiUtils.convertCount(item.subject.rating?.total ?: 0, context)
+        )
 
         mBinding.tvSid.setOnClickListener {
             BangumiUtils.copyContentToClipboard(item.subject.id.toString(), mBinding.tvSid.context)
-            Toast.makeText(mBinding.tvSid.context, "已复制到剪贴板", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
         }
 
         mBinding.root.setOnClickListener {

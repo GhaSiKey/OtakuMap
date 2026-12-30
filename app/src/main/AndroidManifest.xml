@@ -4,6 +4,25 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!--
+        应用不使用广告 ID。Firebase Analytics 会自动合并以下权限，在此移除，
+        与隐私政策及 Google Play 数据安全表单（未收集广告 ID）保持一致。
+    -->
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_ADSERVICES_AD_ID"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
+        tools:node="remove" />
+
+    <!-- image 模块在 Android 9 及以下保存图片需要写存储；系统隐式添加的读权限同样限制在 28 -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
     <application
         android:name="com.gaoshiqi.otakumap.BangumiApplication"
         android:allowBackup="true"
@@ -14,8 +33,13 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Bangumi"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         tools:targetApi="31">
+        <!-- 不采集广告标识，与上方移除的 AD_ID 权限一致 -->
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
+
         <activity
             android:name="com.gaoshiqi.otakumap.search.SearchActivity"
             android:exported="false" />
@@ -53,9 +77,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name="com.gaoshiqi.otakumap.TestActivity"
-            android:exported="false" />
         <activity
             android:name="com.gaoshiqi.otakumap.comparison.SavedPointPickerActivity"
             android:exported="false" />

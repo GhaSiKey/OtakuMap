@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅 debug 地图 Demo 使用 -->
+<resources>
+    <string name="title_activity_maps">MapsActivity</string>
+    <string name="get_location_failed">获取地理位置失败</string>
+    <string name="map_search_restaurant">搜饭店</string>
+    <string name="map_start_navigation">启动导航</string>
+    <string name="map_view_street">查看街景</string>
+    <string name="map_locate_geo">定位geo</string>
+</resources>

@@ -70,34 +70,10 @@ object ImageLoader {
         imageView: ImageView,
         url: String?,
         onSuccess: (() -> Unit)? = null,
-        onError: (() -> Unit)? = null
+        onError: (() -> Unit)? = null,
+        bypassDiskCache: Boolean = false
     ) {
-        Glide.with(imageView.context)
-            .load(url)
-            .apply(fullScreenOptions())
-            .listener(object : RequestListener<Drawable> {
-                override fun onLoadFailed(
-                    e: GlideException?,
-                    model: Any?,
-                    target: Target<Drawable>,
-                    isFirstResource: Boolean
-                ): Boolean {
-                    onError?.invoke()
-                    return false
-                }
-
-                override fun onResourceReady(
-                    resource: Drawable,
-                    model: Any,
-                    target: Target<Drawable>?,
-                    dataSource: DataSource,
-                    isFirstResource: Boolean
-                ): Boolean {
-                    onSuccess?.invoke()
-                    return false
-                }
-            })
-            .into(imageView)
+        loadWithCallback(imageView, url, fullScreenOptions(), bypassDiskCache, onSuccess, onError)
     }
 
     /**
@@ -130,11 +106,25 @@ object ImageLoader {
         url: String?,
         @DrawableRes placeholder: Int,
         onSuccess: (() -> Unit)? = null,
-        onError: (() -> Unit)? = null
+        onError: (() -> Unit)? = null,
+        bypassDiskCache: Boolean = false
     ) {
+        loadWithCallback(imageView, url, coverOptions(placeholder), bypassDiskCache, onSuccess, onError)
+    }
+
+    private fun loadWithCallback(
+        imageView: ImageView,
+        url: String?,
+        options: RequestOptions,
+        bypassDiskCache: Boolean,
+        onSuccess: (() -> Unit)?,
+        onError: (() -> Unit)?
+    ) {
+        // Never clear the global cache. A manual retry alone may bypass corrupt cached bytes.
+        val effectiveOptions = if (bypassDiskCache) options.diskCacheStrategy(DiskCacheStrategy.NONE) else options
         Glide.with(imageView.context)
             .load(url)
-            .apply(coverOptions(placeholder))
+            .apply(effectiveOptions)
             .listener(object : RequestListener<Drawable> {
                 override fun onLoadFailed(
                     e: GlideException?,

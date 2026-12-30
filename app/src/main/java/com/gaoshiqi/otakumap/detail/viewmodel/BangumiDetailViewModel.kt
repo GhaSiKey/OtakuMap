@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gaoshiqi.otakumap.data.api.BangumiClient
+import com.gaoshiqi.otakumap.utils.toRequestError
 import kotlinx.coroutines.launch
 
 /**
@@ -39,7 +40,7 @@ class BangumiDetailViewModel: ViewModel() {
                     val result = BangumiClient.instance.getSubjectDetail(mSubjectId)
                     _state.value = BangumiDetailState.SUCCESS(result)
                 } catch (e: Exception) {
-                    _state.value = BangumiDetailState.ERROR("加载失败: ${e.message ?: "未知错误"}")
+                    _state.value = BangumiDetailState.ERROR(e.toRequestError())
                 }
             }
         }

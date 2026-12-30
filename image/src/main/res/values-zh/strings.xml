@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="close">关闭</string>
-    <string name="image_load_failed">图片加载失败</string>
     <string name="save_image">保存图片</string>
     <string name="saving">保存中…</string>
     <string name="save_success">图片已保存到相册</string>
     <string name="save_failed">保存失败</string>
     <string name="permission_denied">存储权限被拒绝</string>
+    <string name="scene_image_missing">暂无图片</string>
+    <string name="scene_image_retry">加载失败 · 重试</string>
 </resources>

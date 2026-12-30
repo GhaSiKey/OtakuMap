@@ -13,8 +13,8 @@
     <color name="gray_100">#1A1A1A</color>
     <color name="gray_f5">#2A2A2A</color>
 
+    <color name="secondary_text">#BDBDBD</color>
     <color name="score">#FF6D00</color>
-    <color name="black_20_only">#33000000</color>
     <color name="white_85_only">#FFFFFF</color>
 
     <color name="detail_bg">#1A1A1A</color>

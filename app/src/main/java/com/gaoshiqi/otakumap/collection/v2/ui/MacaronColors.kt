@@ -35,16 +35,4 @@ object MacaronColors {
         -1 -> Dropped  // 取消收藏
         else -> Color.Gray
     }
-
-    /**
-     * 获取状态的中文标签
-     */
-    fun getLabelForStatus(status: Int): String = when (status) {
-        CollectionStatus.DOING -> "在看"
-        CollectionStatus.WISH -> "想看"
-        CollectionStatus.COLLECT -> "看过"
-        CollectionStatus.ON_HOLD -> "搁置"
-        -1 -> "抛弃"
-        else -> "未知"
-    }
 }

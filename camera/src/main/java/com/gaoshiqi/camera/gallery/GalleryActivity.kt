@@ -65,7 +65,7 @@ class GalleryActivity : ComponentActivity() {
                                 ).show()
                                 viewModel.handleIntent(GalleryIntent.ClearSaveResult)
                             }
-                            is SaveToGalleryResult.Error -> {
+                            SaveToGalleryResult.Error -> {
                                 Toast.makeText(
                                     this@GalleryActivity,
                                     R.string.camera_save_to_gallery_failed,

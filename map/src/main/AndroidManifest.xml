@@ -1,18 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
-
+    <!-- 正式功能不获取用户位置；定位权限仅在 src/debug 的地图 Demo 中声明 -->
     <application>
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
-
-        <activity
-            android:name="com.gaoshiqi.map.MapsDemoActivity"
-            android:exported="false"
-            android:label="@string/title_activity_maps" />
 
         <activity
             android:name="com.gaoshiqi.map.MapActivity"

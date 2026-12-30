@@ -16,12 +16,25 @@
         android:orientation="vertical">
 
         <!-- 地点图片 -->
-        <ImageView
-            android:id="@+id/iv_point_image"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="80dp"
-            android:scaleType="centerCrop"
-            tools:src="@tools:sample/backgrounds/scenic" />
+            android:layout_height="80dp">
+
+            <ImageView
+                android:id="@+id/iv_point_image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                tools:src="@tools:sample/backgrounds/scenic" />
+
+            <TextView
+                android:id="@+id/point_image_status"
+                style="@style/SceneImageStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center" />
+        </FrameLayout>
 
         <!-- 地点名称 -->
         <TextView
@@ -46,7 +59,7 @@
             android:paddingHorizontal="8dp"
             android:paddingTop="2dp"
             android:paddingBottom="8dp"
-            android:textColor="@color/black_45"
+            android:textColor="@color/secondary_text"
             android:textSize="11sp"
             tools:text="EP1 00:30" />
 

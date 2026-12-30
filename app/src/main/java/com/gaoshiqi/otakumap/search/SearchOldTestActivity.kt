@@ -123,7 +123,7 @@ class SearchOldTestActivity : AppCompatActivity() {
                 }
                 is SearchOldTestState.Error -> {
                     isLoadingMore = false
-                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, state.error.text(this), Toast.LENGTH_LONG).show()
                     mAdapter.setData(emptyList())
                     showEmpty()
                     hideResultCount()
@@ -133,7 +133,7 @@ class SearchOldTestActivity : AppCompatActivity() {
                 }
                 is SearchOldTestState.LoadMoreError -> {
                     isLoadingMore = false
-                    Toast.makeText(this, state.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, state.error.text(this), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -171,7 +171,7 @@ class SearchOldTestActivity : AppCompatActivity() {
     }
 
     private fun showResultCount(total: Int) {
-        mBinding.tvResultCount.text = getString(R.string.search_result_count, total)
+        mBinding.tvResultCount.text = resources.getQuantityString(R.plurals.search_result_count, total, total)
         mBinding.tvResultCount.visibility = View.VISIBLE
     }
 

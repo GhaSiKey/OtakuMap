@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="request_timeout">The request timed out. Please try again.</string>
+    <string name="request_unreachable">Cannot reach the server. Check your connection.</string>
+    <string name="request_denied">The server denied access.</string>
+    <string name="request_rate_limited">Too many requests. Please try again later.</string>
+    <string name="request_service_unavailable">The service is temporarily unavailable.</string>
+</resources>

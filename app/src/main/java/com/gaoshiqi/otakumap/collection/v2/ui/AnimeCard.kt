@@ -32,6 +32,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -76,7 +78,10 @@ fun StatusBadge(
             .background(backgroundColor)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(onClick = onClick)
+                    Modifier.clickable(
+                        onClickLabel = stringResource(R.string.collection_change_status),
+                        onClick = onClick
+                    )
                 } else {
                     Modifier
                 }
@@ -102,6 +107,7 @@ fun AnimeCard(
     modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
+    val title = anime.displayName.ifBlank { stringResource(com.gaoshiqi.map.R.string.unknown_subject) }
 
     // 底部弹窗状态
     var showStatusDial by remember { mutableStateOf(false) }
@@ -136,7 +142,7 @@ fun AnimeCard(
                 ) {
                     GlideImage(
                         model = anime.imageUrl,
-                        contentDescription = anime.displayName,
+                        contentDescription = title,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                         loading = placeholder(R.drawable.placeholder_cover),
@@ -166,11 +172,22 @@ fun AnimeCard(
                                 .padding(horizontal = 4.dp, vertical = 2.dp)
                         ) {
                             Column {
+                                val progressDescription = stringResource(
+                                    R.string.collection_progress_description,
+                                    anime.watchedEpisodes,
+                                    anime.totalEpisodes
+                                )
                                 Text(
-                                    text = "${anime.watchedEpisodes}/${anime.totalEpisodes}",
+                                    text = stringResource(
+                                        R.string.collection_progress_format,
+                                        anime.watchedEpisodes,
+                                        anime.totalEpisodes
+                                    ),
                                     color = Color.White,
                                     fontSize = 10.sp,
-                                    modifier = Modifier.align(Alignment.End)
+                                    modifier = Modifier
+                                        .align(Alignment.End)
+                                        .clearAndSetSemantics { contentDescription = progressDescription }
                                 )
                                 LinearProgressIndicator(
                                     progress = { anime.watchedEpisodes.toFloat() / anime.totalEpisodes },
@@ -188,7 +205,7 @@ fun AnimeCard(
 
                 // 标题（中文名优先，完整展示）
                 Text(
-                    text = anime.displayName,
+                    text = title,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -221,7 +238,7 @@ fun AnimeCard(
         AlertDialog(
             onDismissRequest = { showRemoveDialog = false },
             title = { Text(stringResource(R.string.collection_remove_confirm_title)) },
-            text = { Text(stringResource(R.string.collection_remove_confirm_message, anime.displayName)) },
+            text = { Text(stringResource(R.string.collection_remove_confirm_message, title)) },
             confirmButton = {
                 TextButton(
                     onClick = {

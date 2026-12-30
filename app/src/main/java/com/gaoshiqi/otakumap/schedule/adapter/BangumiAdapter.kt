@@ -15,6 +15,7 @@ import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.data.bean.SubjectSmall
 import com.gaoshiqi.otakumap.detail.BangumiDetailActivity
 import com.gaoshiqi.otakumap.utils.BangumiUtils
+import com.gaoshiqi.otakumap.utils.bindSubjectTitles
 
 /**
  * Created by gaoshiqi
@@ -66,20 +67,27 @@ class BangumiViewHolder(val view: View): RecyclerView.ViewHolder(view) {
     val score: TextView = view.findViewById(R.id.tv_score)
     val scoreCount: TextView = view.findViewById(R.id.tv_score_count)
 
-    @SuppressLint("SetTextI18n")
     fun setView(data: SubjectSmall) {
-        image.loadCover(data.images?.large, R.drawable.placeholder_cover)
-        title.text = data.name
-        titleCn.text = data.nameCn
-        sid.text = "ID: " + data.id
-        airDate.text = data.airDate + "开播"
-        onDoing.text = BangumiUtils.convertCount(data.collection?.doing?: 0) + " 人在追"
-        score.text = data.rating?.score?.toString() ?: "0.0"
-        scoreCount.text = BangumiUtils.convertCount(data.rating?.total ?: 0) + " 人打分"
+        val context = view.context
+        image.loadCover(data.images?.coverUrl, R.drawable.placeholder_cover)
+        bindSubjectTitles(title, titleCn, data.name, data.nameCn)
+        sidContainer.visibility = if (data.id == null) View.GONE else View.VISIBLE
+        sid.text = data.id?.let { context.getString(R.string.item_id_format, it.toString()) }
+        airDate.text = data.airDate?.takeIf { it.isNotBlank() }?.let {
+            context.getString(R.string.card_air_date_format, it)
+        } ?: context.getString(R.string.detail_air_date_unknown)
+        onDoing.text = context.getString(
+            R.string.card_watching_count_format, BangumiUtils.convertCount(data.collection?.doing ?: 0, context)
+        )
+        score.text = BangumiUtils.formatScore(data.rating?.score, context)
+        scoreCount.text = context.getString(
+            R.string.card_score_count_format, BangumiUtils.convertCount(data.rating?.total ?: 0, context)
+        )
 
         sidContainer.setOnClickListener {
-            BangumiUtils.copyContentToClipboard(data.id.toString(), view.context)
-            Toast.makeText(view.context, "已复制到剪贴板", Toast.LENGTH_SHORT).show()
+            val id = data.id ?: return@setOnClickListener
+            BangumiUtils.copyContentToClipboard(id.toString(), context)
+            Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
         }
 
         container.setOnClickListener {

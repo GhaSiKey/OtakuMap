@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="request_timeout">请求超时，请重试。</string>
+    <string name="request_unreachable">无法连接服务器，请检查网络。</string>
+    <string name="request_denied">服务器拒绝了访问。</string>
+    <string name="request_rate_limited">请求过于频繁，请稍后重试。</string>
+    <string name="request_service_unavailable">服务暂时不可用，请稍后重试。</string>
+</resources>

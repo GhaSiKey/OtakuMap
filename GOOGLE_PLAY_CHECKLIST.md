@@ -3,9 +3,9 @@
 ## 项目信息
 - **应用名称**: 圣地巡礼 (OtakuMap)
 - **包名**: com.gaoshiqi.otakumap
-- **当前版本**: versionCode=3, versionName="1.2.0"
+- **当前版本**: versionCode=7, versionName="1.6.0"
 - **最低 SDK**: 24 (Android 7.0)
-- **目标 SDK**: 35 (Android 15)
+- **目标 SDK**: 36 (Android 16)
 
 ---
 
@@ -31,18 +31,18 @@
 - **相关文件**: `app/build.gradle.kts`
 
 ### 4. 敏感数据安全
-- [ ] 将 Bearer Token 从代码中移除，改用 BuildConfig 或后端代理
-- **问题位置**: `app/src/main/java/com/gaoshiqi/otakumap/data/api/NextClient.kt:16`
-- **当前代码**: `private const val bearerToken = "YjkgiGyCUlS6XAXetMUrCulh6Q7yuW3rI8Y4SEOG"`
+- [x] 移除 Bangumi Next Bearer Token（1.6.0）：trending / comments 为公开接口，无需认证
+- [ ] 在 https://next.bgm.tv/demo/access-token 撤销曾经泄露的旧 Token（Git 历史中仍可见）
 
 ---
 
 ## P1 - 强烈建议 (提升审核通过率)
 
 ### 5. 网络安全配置
-- [ ] 关闭明文流量: `android:usesCleartextTraffic="false"`
-- [ ] 确认所有 API 使用 HTTPS (已确认)
-- **相关文件**: `app/src/main/AndroidManifest.xml:17`
+- [x] 关闭明文流量：已在 Debug、Release APK 中检查 `android:usesCleartextTraffic="false"`。
+- [x] 三个 Retrofit 客户端均使用 HTTPS；Glide 在网络加载前升级 `http://lain.bgm.tv/` 旧链接。
+- [ ] 发版真机抽查：每日放送、历史收藏、角色大图、图片保存和对比拍照；不为纯 HTTP 图片或视频恢复全局明文权限。
+- **相关文件**: `app/src/main/AndroidManifest.xml`、`app/src/main/java/com/gaoshiqi/otakumap/glide/BangumiImageLoaderFactory.kt`
 
 ### 6. 代码混淆
 - [ ] 启用 R8 混淆: `isMinifyEnabled = true`
@@ -52,8 +52,8 @@
   - `app/proguard-rules.pro`
 
 ### 7. 版本号同步
-- [ ] 更新 versionCode 和 versionName (Git 提交显示 1.3.0)
-- **相关文件**: `app/build.gradle.kts:19-20`
+- [x] 更新 versionCode 和 versionName：1.6.0（7）
+- **相关文件**: `app/build.gradle.kts:26-27`
 
 ---
 
@@ -80,7 +80,8 @@
 ## P3 - 可选优化
 
 ### 11. 多语言支持
-- [ ] 添加英文资源 `values-en/strings.xml`
+- [x] 默认英文资源 `values/` 和中文资源 `values-zh/`，含相机、相册和收藏操作语义。
+- [ ] 真实设备检查大字号、TalkBack、中英文长文本和相机权限对话框。
 - [ ] 添加日文资源 `values-ja/strings.xml`
 
 ### 12. 大屏/平板适配
@@ -127,8 +128,8 @@
 
 | 问题 | 严重程度 | 位置 |
 |------|---------|------|
-| Bearer Token 硬编码 | 高 | `NextClient.kt:16` |
-| 允许 HTTP 明文流量 | 高 | `AndroidManifest.xml:17` |
+| Bearer Token 硬编码 | 已移除（需撤销旧 Token） | `NextClient.kt` |
+| 明文 HTTP | 已禁用 | `app/src/main/AndroidManifest.xml` |
 | 代码未混淆 | 中 | `build.gradle.kts` |
 | 备份规则未配置 | 低 | `backup_rules.xml` |
 

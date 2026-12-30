@@ -2,9 +2,15 @@ package com.gaoshiqi.camera.util
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.MediaStore
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import com.gaoshiqi.camera.ComparisonPhotoResult
 import com.gaoshiqi.camera.viewmodel.PhotoItem
 import java.io.File
 import java.io.FileInputStream
@@ -23,6 +29,15 @@ class PhotoManager(private val context: Context) {
         private const val PHOTO_PREFIX = "IMG_"
         private const val PHOTO_EXTENSION = ".jpg"
         private const val DATE_FORMAT = "yyyyMMdd_HHmmss"
+        private const val CLEANUP_INTERVAL_MS = 60 * 60 * 1000L
+        private const val STAGING_MAX_AGE_MS = 24 * CLEANUP_INTERVAL_MS
+
+        // 仅在 ComparisonPhotoWriter.whenIdle 的独占锁内访问，跨 PhotoManager 实例限频。
+        private var lastCleanupDir: File? = null
+        private var lastCleanupElapsedMs = 0L
+
+        internal fun isSingleRegularFile(mode: Int, linkCount: Long): Boolean =
+            OsConstants.S_ISREG(mode) && linkCount == 1L
     }
 
     private val photoDir: File by lazy {
@@ -43,15 +58,62 @@ class PhotoManager(private val context: Context) {
         return File(photoDir, fileName)
     }
 
+    /** 调用方在 Dispatchers.IO 上保存，失败或取消时向调用方抛出异常。 */
+    internal suspend fun saveComparison(composed: Bitmap, original: Bitmap): ComparisonPhotoResult {
+        cleanStaleTemps()
+        return ComparisonPhotoWriter(photoDir).save(composed, original)
+    }
+
+    internal fun cleanStaleTemps(
+        nowMs: Long = System.currentTimeMillis(),
+        elapsedMs: Long = SystemClock.elapsedRealtime()
+    ) = ComparisonPhotoWriter.whenIdle {
+        val dir = photoDir
+        if (nowMs <= STAGING_MAX_AGE_MS || elapsedMs < 0L) return@whenIdle
+        if (dir == lastCleanupDir && elapsedMs - lastCleanupElapsedMs < CLEANUP_INTERVAL_MS) return@whenIdle
+        lastCleanupDir = dir
+        lastCleanupElapsedMs = elapsedMs
+
+        // 不跟随目录或子项的符号链接。lstat 在 API 24 仅精确到秒，边界秒留待下次。
+        val names = cleanupOrNull {
+            if (OsConstants.S_ISDIR(Os.lstat(dir.path).st_mode)) dir.list() else null
+        } ?: return@whenIdle
+        val cutoffSeconds = (nowMs - STAGING_MAX_AGE_MS) / 1000L
+        for (name in names) {
+            if (!name.endsWith(".tmp") || !ComparisonPhotoWriter.isStagingName(name)) continue
+            cleanupOrNull {
+                val path = File(dir, name).path
+                val stat = Os.lstat(path)
+                if (isSingleRegularFile(stat.st_mode, stat.st_nlink) && stat.st_mtime in 1L until cutoffSeconds) {
+                    Os.remove(path)
+                }
+            }
+        }
+    }
+
+    // 清理失败不阻断其他条目、相册读取或新照片保存，下一轮再试。
+    private inline fun <T> cleanupOrNull(block: () -> T): T? = try {
+        block()
+    } catch (_: ErrnoException) {
+        null
+    } catch (_: SecurityException) {
+        null
+    }
+
+    private fun listPhotoFiles(): Array<File> {
+        cleanStaleTemps()
+        return synchronized(ComparisonPhotoWriter.publicationLock) {
+            photoDir.listFiles { file ->
+                file.isFile && file.name.endsWith(PHOTO_EXTENSION)
+            } ?: emptyArray()
+        }
+    }
+
     /**
      * 获取所有照片，按时间倒序排列
      */
     fun getAllPhotos(): List<PhotoItem> {
-        val files = photoDir.listFiles { file ->
-            file.isFile && file.name.endsWith(PHOTO_EXTENSION)
-        } ?: emptyArray()
-
-        return files
+        return listPhotoFiles()
             .sortedByDescending { it.lastModified() }
             .map { file ->
                 PhotoItem(
@@ -84,11 +146,7 @@ class PhotoManager(private val context: Context) {
     /**
      * 获取照片数量
      */
-    fun getPhotoCount(): Int {
-        return photoDir.listFiles { file ->
-            file.isFile && file.name.endsWith(PHOTO_EXTENSION)
-        }?.size ?: 0
-    }
+    fun getPhotoCount(): Int = listPhotoFiles().size
 
     /**
      * 清空所有照片

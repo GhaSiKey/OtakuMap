@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.gaoshiqi.otakumap.databinding.FragmentScheduleBinding
@@ -40,9 +39,8 @@ class ScheduleFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         initView()
-        initObserver()
 
-        viewModel.loadCalendarData()
+        viewModel.ensureLoaded()
     }
 
     private fun initView() {
@@ -60,14 +58,6 @@ class ScheduleFragment : Fragment() {
 
         binding.btnSearch.setOnClickListener {
             startActivity(Intent(requireContext(), SearchActivity::class.java))
-        }
-    }
-
-    private fun initObserver() {
-        viewModel.errorMessage.observe(viewLifecycleOwner) { errorMessage ->
-            errorMessage?.let {
-                Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
-            }
         }
     }
 

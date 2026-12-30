@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 横屏手机可用高度小，缩小详情封面，避免内容区被头部占满 -->
+<resources>
+    <dimen name="detail_cover_width">120dp</dimen>
+    <dimen name="detail_cover_height">168dp</dimen>
+</resources>

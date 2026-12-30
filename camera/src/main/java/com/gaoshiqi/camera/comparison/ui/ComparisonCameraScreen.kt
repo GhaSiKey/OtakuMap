@@ -2,7 +2,11 @@ package com.gaoshiqi.camera.comparison.ui
 
 import android.Manifest
 import android.graphics.Bitmap
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -25,6 +29,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,8 +48,14 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,11 +84,27 @@ fun ComparisonCameraScreen(
     val uiState by viewModel.uiState.collectAsState()
     val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
 
-    LaunchedEffect(uiState.shouldClose) {
-        if (uiState.shouldClose) {
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        uri?.let { viewModel.handleIntent(ComparisonCameraIntent.GalleryImageSelected(it)) }
+    }
+
+    val context = LocalContext.current
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            viewModel.clearError()
+        }
+    }
+
+    LaunchedEffect(viewModel, uiState.shouldClose) {
+        if (uiState.shouldClose && viewModel.consumeClose()) {
             onClose()
         }
     }
+
+    if (uiState.shouldClose) return
 
     BackHandler {
         viewModel.handleIntent(ComparisonCameraIntent.NavigateBack)
@@ -93,9 +120,17 @@ fun ComparisonCameraScreen(
                     referenceState = uiState.referenceState,
                     lensFacing = uiState.lensFacing,
                     captureState = uiState.captureState,
+                    isComposing = uiState.isComposing,
                     isSwitchingCamera = uiState.isSwitchingCamera,
+                    switchFrame = uiState.switchFrame,
+                    canTakePhoto = uiState.canTakePhoto,
                     onTakePhoto = { viewModel.handleIntent(ComparisonCameraIntent.TakePhoto) },
                     onSwitchCamera = { viewModel.handleIntent(ComparisonCameraIntent.SwitchCamera) },
+                    onPickFromGallery = {
+                        galleryLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
                     onRetryLoadReference = { viewModel.handleIntent(ComparisonCameraIntent.RetryLoadReference) },
                     onBack = { viewModel.handleIntent(ComparisonCameraIntent.NavigateBack) }
                 )
@@ -103,6 +138,7 @@ fun ComparisonCameraScreen(
             is ComparisonScreenState.PhotoPreview -> {
                 ComparisonPhotoPreview(
                     composedBitmap = screenState.composedBitmap,
+                    captureState = uiState.captureState,
                     onConfirm = { viewModel.handleIntent(ComparisonCameraIntent.ConfirmPhoto) },
                     onRetake = { viewModel.handleIntent(ComparisonCameraIntent.RetakePhoto) }
                 )
@@ -124,29 +160,44 @@ private fun ComparisonCameraContent(
     referenceState: ReferenceImageState,
     lensFacing: ComparisonLensFacing,
     captureState: CaptureState,
+    isComposing: Boolean,
     isSwitchingCamera: Boolean,
+    switchFrame: Bitmap?,
+    canTakePhoto: Boolean,
     onTakePhoto: () -> Unit,
     onSwitchCamera: () -> Unit,
+    onPickFromGallery: () -> Unit,
     onRetryLoadReference: () -> Unit,
     onBack: () -> Unit
 ) {
-    val isCapturing = captureState is CaptureState.Capturing || captureState is CaptureState.Composing
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        // 对比预览区域
-        ComparisonPreview(
-            modifier = Modifier.fillMaxSize(),
-            viewModel = viewModel,
-            lensFacing = lensFacing,
-            referenceState = referenceState,
-            isCapturing = isCapturing,
-            isSwitchingCamera = isSwitchingCamera,
-            onRetryLoadReference = onRetryLoadReference
-        )
+        Column(Modifier.fillMaxSize()) {
+            // 对比预览区域
+            ComparisonPreview(
+                modifier = Modifier.weight(1f),
+                viewModel = viewModel,
+                lensFacing = lensFacing,
+                referenceState = referenceState,
+                capturedFrame = (captureState as? CaptureState.Composing)?.frame,
+                switchFrame = switchFrame,
+                onRetryLoadReference = onRetryLoadReference
+            )
+
+            // 底部控制栏
+            ComparisonCameraControls(
+                isCapturing = isComposing,
+                canSwitchCamera = !isComposing && !isSwitchingCamera,
+                canTakePhoto = canTakePhoto,
+                canPickPhoto = !isComposing && referenceState is ReferenceImageState.Success,
+                onTakePhoto = onTakePhoto,
+                onSwitchCamera = onSwitchCamera,
+                onPickFromGallery = onPickFromGallery
+            )
+        }
 
         // 顶部：返回按钮和标题
         Column(
@@ -193,14 +244,11 @@ private fun ComparisonCameraContent(
             }
         }
 
-        // 底部控制栏
-        ComparisonCameraControls(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            isCapturing = isCapturing,
-            canTakePhoto = referenceState is ReferenceImageState.Success,
-            onTakePhoto = onTakePhoto,
-            onSwitchCamera = onSwitchCamera
-        )
+        if (isComposing || captureState is CaptureState.Error) {
+            val message = (captureState as? CaptureState.Error)?.message
+                ?: stringResource(R.string.comparison_composing)
+            StatusLabel(message, Modifier.align(Alignment.Center))
+        }
     }
 }
 
@@ -208,9 +256,12 @@ private fun ComparisonCameraContent(
 private fun ComparisonCameraControls(
     modifier: Modifier = Modifier,
     isCapturing: Boolean,
+    canSwitchCamera: Boolean,
     canTakePhoto: Boolean,
+    canPickPhoto: Boolean,
     onTakePhoto: () -> Unit,
-    onSwitchCamera: () -> Unit
+    onSwitchCamera: () -> Unit,
+    onPickFromGallery: () -> Unit
 ) {
     // 快门按钮动画
     var isShutterPressed by remember { mutableStateOf(false) }
@@ -227,8 +278,8 @@ private fun ComparisonCameraControls(
         if (isCapturing) {
             isShutterPressed = true
             delay(150)
-            isShutterPressed = false
         }
+        isShutterPressed = false
     }
 
     Row(
@@ -240,10 +291,24 @@ private fun ComparisonCameraControls(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 占位（保持布局平衡）
-        Box(modifier = Modifier.size(48.dp))
+        // 相册选图按钮
+        IconButton(
+            onClick = onPickFromGallery,
+            enabled = canPickPhoto,
+            modifier = Modifier
+                .size(48.dp)
+                .background(Color.DarkGray.copy(alpha = 0.5f), CircleShape)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_gallery),
+                contentDescription = stringResource(R.string.comparison_pick_from_gallery),
+                tint = if (canPickPhoto) Color.White else Color.Gray,
+                modifier = Modifier.size(24.dp)
+            )
+        }
 
         // 拍照按钮
+        val shutterDescription = stringResource(R.string.camera_take_photo)
         Box(
             modifier = Modifier
                 .size(72.dp)
@@ -251,7 +316,12 @@ private fun ComparisonCameraControls(
                 .clip(CircleShape)
                 .background(if (canTakePhoto) Color.White else Color.Gray)
                 .border(4.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                .clickable(enabled = !isCapturing && canTakePhoto, onClick = onTakePhoto),
+                .semantics { contentDescription = shutterDescription }
+                .clickable(
+                    enabled = canTakePhoto,
+                    role = Role.Button,
+                    onClick = onTakePhoto
+                ),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -272,6 +342,7 @@ private fun ComparisonCameraControls(
         // 切换摄像头按钮
         IconButton(
             onClick = onSwitchCamera,
+            enabled = canSwitchCamera,
             modifier = Modifier
                 .size(48.dp)
                 .background(Color.DarkGray.copy(alpha = 0.5f), CircleShape)
@@ -292,9 +363,12 @@ private fun ComparisonCameraControls(
 @Composable
 private fun ComparisonPhotoPreview(
     composedBitmap: Bitmap,
+    captureState: CaptureState,
     onConfirm: () -> Unit,
     onRetake: () -> Unit
 ) {
+    val saving = captureState is CaptureState.Saving
+    val enabled = !saving && captureState !is CaptureState.Saved
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -306,6 +380,12 @@ private fun ComparisonPhotoPreview(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit
         )
+
+        if (saving) {
+            StatusLabel(stringResource(R.string.comparison_saving), Modifier.align(Alignment.Center))
+        } else if (captureState is CaptureState.Error) {
+            StatusLabel(captureState.message, Modifier.align(Alignment.Center))
+        }
 
         Row(
             modifier = Modifier
@@ -320,6 +400,7 @@ private fun ComparisonPhotoPreview(
             // 重拍按钮
             IconButton(
                 onClick = onRetake,
+                enabled = enabled,
                 modifier = Modifier
                     .size(64.dp)
                     .background(Color.Red.copy(alpha = 0.8f), CircleShape)
@@ -333,21 +414,42 @@ private fun ComparisonPhotoPreview(
             }
 
             // 确认保存按钮
-            IconButton(
-                onClick = onConfirm,
-                modifier = Modifier
-                    .size(64.dp)
-                    .background(Color.Green.copy(alpha = 0.8f), CircleShape)
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_check),
-                    contentDescription = stringResource(R.string.camera_confirm),
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
+            if (captureState is CaptureState.Error) {
+                Button(onClick = onConfirm) { Text(stringResource(R.string.comparison_retry)) }
+            } else if (saving) {
+                CircularProgressIndicator(modifier = Modifier.size(48.dp), color = Color.White)
+            } else {
+                IconButton(
+                    onClick = onConfirm,
+                    enabled = enabled,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .background(Color.Green.copy(alpha = 0.8f), CircleShape)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_check),
+                        contentDescription = stringResource(R.string.camera_confirm),
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun StatusLabel(message: String, modifier: Modifier) {
+    Text(
+        text = message,
+        color = Color.White,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .padding(horizontal = 24.dp)
+            .background(Color.Black.copy(alpha = 0.8f), MaterialTheme.shapes.medium)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+    )
 }
 
 @Composable

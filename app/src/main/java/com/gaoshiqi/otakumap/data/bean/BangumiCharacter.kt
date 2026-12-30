@@ -9,26 +9,26 @@ import com.google.gson.annotations.SerializedName
  */
 // 角色类型枚举
 enum class CharacterType(val value: Int) {
-    CHARACTER(1),
-    MECHANIC(2),
-    SHIP(3),
-    ORGANIZATION(4);
+    @SerializedName(value = "1", alternate = ["CHARACTER"]) CHARACTER(1),
+    @SerializedName(value = "2", alternate = ["MECHANIC"]) MECHANIC(2),
+    @SerializedName(value = "3", alternate = ["SHIP"]) SHIP(3),
+    @SerializedName(value = "4", alternate = ["ORGANIZATION"]) ORGANIZATION(4);
 
     companion object {
         @JvmStatic
-        fun fromValue(value: Int) = values().first { it.value == value }
+        fun fromValue(value: Int) = entries.firstOrNull { it.value == value }
     }
 }
 
 // 人物类型枚举
 enum class PersonType(val value: Int) {
-    INDIVIDUAL(1),
-    CORPORATION(2),
-    ASSOCIATION(3);
+    @SerializedName(value = "1", alternate = ["INDIVIDUAL"]) INDIVIDUAL(1),
+    @SerializedName(value = "2", alternate = ["CORPORATION"]) CORPORATION(2),
+    @SerializedName(value = "3", alternate = ["ASSOCIATION"]) ASSOCIATION(3);
 
     companion object {
         @JvmStatic
-        fun fromValue(value: Int) = values().first { it.value == value }
+        fun fromValue(value: Int) = entries.firstOrNull { it.value == value }
     }
 }
 
@@ -49,10 +49,10 @@ data class PersonImages(
 data class Person(
     val id: Int,
     val name: String,
-    val type: PersonType,
-    val career: List<PersonCareer>,
+    val type: PersonType?,
+    val career: List<PersonCareer?>?,
     val images: PersonImages?,
-    @SerializedName("short_summary") val shortSummary: String,
+    @SerializedName("short_summary") val shortSummary: String?,
     val locked: Boolean
 )
 
@@ -60,8 +60,8 @@ data class Person(
 data class BangumiCharacter(
     val id: Int,
     val name: String,
-    val type: CharacterType,
+    val type: CharacterType?,
     val images: PersonImages?,
     val relation: String,
-    val actors: List<Person> = emptyList()
+    val actors: List<Person?>? = null
 )

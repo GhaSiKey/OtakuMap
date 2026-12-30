@@ -12,6 +12,7 @@ import com.gaoshiqi.otakumap.databinding.ItemCollectionStatBinding
 import com.gaoshiqi.otakumap.detail.viewmodel.BangumiDetailViewModel
 import com.gaoshiqi.otakumap.detail.viewmodel.BangumiDetailState
 import com.gaoshiqi.otakumap.R
+import com.gaoshiqi.otakumap.utils.BangumiUtils
 
 /**
  * Created by gaoshiqi
@@ -65,12 +66,12 @@ class DetailFragment: Fragment() {
     private fun showDetails(detail: BangumiDetail) {
         // 简介
         val noSummary = getString(R.string.detail_no_summary)
-        mBinding.bangumiSummary.text = detail.summary?.ifEmpty { noSummary } ?: noSummary
+        mBinding.bangumiSummary.text = detail.summary.orEmpty().ifBlank { noSummary }
 
         // 评分
         val score = detail.rating?.score
         if (score != null && score > 0) {
-            mBinding.tvScore.text = String.format("%.1f", score)
+            mBinding.tvScore.text = BangumiUtils.formatScore(score, requireContext())
             mBinding.progressScore.progress = (score * 10).toInt()
         } else {
             mBinding.tvScore.text = getString(R.string.detail_no_score)
@@ -82,11 +83,15 @@ class DetailFragment: Fragment() {
         mBinding.tvRank.text = if (rank != null && rank > 0) getString(R.string.detail_rank_format, rank) else getString(R.string.detail_no_rank)
 
         // 放送日期
-        mBinding.tvAirDate.text = detail.date ?: getString(R.string.detail_air_date_unknown)
+        mBinding.tvAirDate.text = detail.date.orEmpty().ifBlank { getString(R.string.detail_air_date_unknown) }
 
         // 话数
         val eps = detail.eps
-        mBinding.tvEps.text = if (eps != null && eps > 0) getString(R.string.detail_eps_format, eps) else getString(R.string.detail_eps_unknown)
+        mBinding.tvEps.text = if (eps != null && eps > 0) {
+            resources.getQuantityString(R.plurals.detail_eps_format, eps, eps)
+        } else {
+            getString(R.string.detail_eps_unknown)
+        }
 
         // 收藏统计
         bindStatItem(mBinding.statWish, getString(R.string.collection_wish), detail.collection?.wish ?: 0)
@@ -98,14 +103,6 @@ class DetailFragment: Fragment() {
 
     private fun bindStatItem(binding: ItemCollectionStatBinding, label: String, count: Int) {
         binding.tvLabel.text = label
-        binding.tvCount.text = formatCount(count)
-    }
-
-    private fun formatCount(count: Int): String {
-        return when {
-            count >= 10000 -> String.format("%.1fw", count / 10000.0)
-            count >= 1000 -> String.format("%.1fk", count / 1000.0)
-            else -> count.toString()
-        }
+        binding.tvCount.text = BangumiUtils.convertCount(count, requireContext())
     }
 }

@@ -12,11 +12,18 @@ interface SavedPointDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(point: SavedPointEntity)
 
+    @Query("SELECT id FROM saved_points WHERE subjectId IN (:subjectIds)")
+    fun observeIds(subjectIds: List<Int>): Flow<List<String>>
+
+    // A stale 'save' action must not overwrite the existing row or reset its savedTime.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(point: SavedPointEntity): Long
+
     @Delete
     suspend fun delete(point: SavedPointEntity)
 
     @Query("DELETE FROM saved_points WHERE id = :id")
-    suspend fun deleteById(id: String)
+    suspend fun deleteById(id: String): Int
 
     @Query("SELECT * FROM saved_points ORDER BY savedTime DESC")
     fun getAll(): Flow<List<SavedPointEntity>>

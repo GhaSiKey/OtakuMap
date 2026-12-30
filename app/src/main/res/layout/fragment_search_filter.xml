@@ -55,12 +55,14 @@
 
     <!-- 可滚动内容区 -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/filter_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:fillViewport="true">
 
         <LinearLayout
+            android:id="@+id/filter_fields"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -102,6 +104,16 @@
                 android:layout_marginTop="8dp"
                 app:singleSelection="false" />
 
+            <TextView
+                android:id="@+id/tv_all_types"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/filter_all_types"
+                android:textColor="@color/black_60"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
             <!-- 标签 -->
             <TextView
                 android:layout_width="wrap_content"
@@ -133,7 +145,6 @@
                         android:layout_height="wrap_content"
                         android:imeOptions="actionDone"
                         android:inputType="text"
-                        android:maxLength="30"
                         android:singleLine="true"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
@@ -185,7 +196,9 @@
                         android:layout_height="wrap_content"
                         android:clickable="true"
                         android:cursorVisible="false"
-                        android:focusable="false"
+                        android:focusable="true"
+                        android:focusableInTouchMode="false"
+                        android:inputType="none"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -211,7 +224,9 @@
                         android:layout_height="wrap_content"
                         android:clickable="true"
                         android:cursorVisible="false"
-                        android:focusable="false"
+                        android:focusable="true"
+                        android:focusableInTouchMode="false"
+                        android:inputType="none"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>

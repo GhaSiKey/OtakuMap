@@ -1,5 +1,6 @@
 package com.gaoshiqi.otakumap.detail.viewmodel
 
+import com.gaoshiqi.otakumap.utils.RequestError
 import com.gaoshiqi.otakumap.data.bean.BangumiCharacter
 
 /**
@@ -10,5 +11,5 @@ import com.gaoshiqi.otakumap.data.bean.BangumiCharacter
 sealed class BangumiCharacterState {
     object LOADING: BangumiCharacterState()
     data class SUCCESS(val data: List<BangumiCharacter>): BangumiCharacterState()
-    data class ERROR(val msg: String): BangumiCharacterState()
+    data class ERROR(val error: RequestError): BangumiCharacterState()
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ViewPager2 要求页根铺满，只有横屏列表按内容测量。 -->
+    <style name="MapPointCard">
+        <item name="android:layout_height">match_parent</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+</resources>

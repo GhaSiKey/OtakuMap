@@ -1,5 +1,6 @@
 package com.gaoshiqi.otakumap.collection.v2.viewmodel
 
+import androidx.annotation.StringRes
 import com.gaoshiqi.room.AnimeEntity
 import com.gaoshiqi.room.CollectionStatus
 
@@ -13,7 +14,7 @@ const val STATUS_ALL = 0
  */
 data class CollectionTab(
     val status: Int,
-    val titleResId: Int
+    @param:StringRes val titleResId: Int
 )
 
 /**
@@ -34,7 +35,7 @@ data class CollectionState(
     val sortOrder: SortOrder = SortOrder.BY_TIME,
     val isLoading: Boolean = false,
     val navigateToDetail: AnimeEntity? = null,
-    val errorMessage: String? = null  // 错误提示消息
+    @param:StringRes val errorMessageResId: Int? = null
 ) {
     companion object {
         val defaultTabs = listOf(

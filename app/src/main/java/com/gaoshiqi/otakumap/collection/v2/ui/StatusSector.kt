@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gaoshiqi.otakumap.R
 
 /**
  * 胶囊形状状态按钮组件
@@ -54,6 +56,11 @@ fun StatusSector(
     modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
+    val actionDescription = if (status == -1) {
+        stringResource(R.string.collection_remove)
+    } else {
+        stringResource(R.string.collection_set_status_format, label)
+    }
 
     // 果冻缩放动画
     val scale by animateFloatAsState(
@@ -80,7 +87,7 @@ fun StatusSector(
             }
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics {
-                contentDescription = "切换到${label}状态"
+                contentDescription = actionDescription
                 role = Role.Button
             }
     ) {

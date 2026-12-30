@@ -42,8 +42,8 @@
 
                     <androidx.cardview.widget.CardView
                         android:id="@+id/cv_cover"
-                        android:layout_width="175dp"
-                        android:layout_height="245dp"
+                        android:layout_width="@dimen/detail_cover_width"
+                        android:layout_height="@dimen/detail_cover_height"
                         app:cardCornerRadius="8dp" >
 
                         <ImageView
@@ -71,11 +71,11 @@
                             android:id="@+id/bangumi_air_date"
                             android:textSize="20sp"
                             android:textStyle="bold"
-                            android:textColor="@color/design_default_color_primary"
+                            android:textColor="?attr/colorPrimary"
                             android:layout_marginTop="4dp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="2024-01-01" />
+                            tools:text="2024-01-01" />
 
 
                         <TextView
@@ -85,17 +85,17 @@
                             android:layout_marginTop="4dp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="3028人评分：" />
+                            tools:text="3028人评分：" />
 
                         <TextView
                             android:id="@+id/bangumi_score"
                             android:textSize="20sp"
                             android:textStyle="bold"
-                            android:textColor="@color/design_default_color_primary"
+                            android:textColor="?attr/colorPrimary"
                             android:layout_marginTop="4dp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="9.9" />
+                            tools:text="9.9" />
 
                         <TextView
                             android:textSize="16sp"
@@ -142,7 +142,7 @@
             app:tabMode="scrollable"
             app:tabRippleColor="@null"
             app:tabSelectedTextColor="@color/black"
-            app:tabTextColor="@color/black_20" />
+            app:tabTextColor="@color/secondary_text" />
 
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/view_pager"

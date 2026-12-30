@@ -1,16 +1,18 @@
 package com.gaoshiqi.otakumap.homepage
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import com.gaoshiqi.otakumap.BuildConfig
 import com.gaoshiqi.otakumap.R
-import com.gaoshiqi.otakumap.TestActivity
 import com.gaoshiqi.otakumap.databinding.FragmentSettingsBinding
 
 class SettingsFragment : Fragment() {
@@ -55,21 +57,29 @@ class SettingsFragment : Fragment() {
         // 设置版本号
         try {
             val packageInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
-            val versionName = packageInfo.versionName
-            binding.tvAppVersion.text = getString(R.string.settings_version_format, versionName)
+            binding.tvAppVersion.text = packageInfo.versionName?.let {
+                getString(R.string.settings_version_format, it)
+            } ?: getString(R.string.settings_version_unknown)
         } catch (e: PackageManager.NameNotFoundException) {
-            binding.tvAppVersion.text = getString(R.string.settings_version_format, "Unknown")
+            binding.tvAppVersion.text = getString(R.string.settings_version_unknown)
         }
 
-        // 根据持久化状态显示/隐藏开发者选项
+        // 开发者工具只存在于 debug 构建（src/debug），release 中始终隐藏
         binding.cardDeveloperOptions.visibility =
-            if (isDeveloperModeEnabled) View.VISIBLE else View.GONE
+            if (BuildConfig.DEBUG && isDeveloperModeEnabled) View.VISIBLE else View.GONE
     }
 
     private fun setupClickListeners() {
         binding.btnDeveloperOptions.setOnClickListener {
-            val intent = Intent(requireContext(), TestActivity::class.java)
-            startActivity(intent)
+            // TestActivity 位于 src/debug，main 源集不能直接引用，按类名启动
+            val intent = Intent().setClassName(requireContext(), DEV_TOOLS_ACTIVITY)
+            if (intent.resolveActivity(requireContext().packageManager) != null) {
+                startActivity(intent)
+            }
+        }
+
+        binding.btnPrivacyPolicy.setOnClickListener {
+            openPrivacyPolicy()
         }
 
         binding.btnAbout.setOnClickListener {
@@ -84,8 +94,8 @@ class SettingsFragment : Fragment() {
     private fun handleAboutClick() {
         val currentTime = System.currentTimeMillis()
 
-        // 如果已经开启开发者模式，只显示关于信息
-        if (isDeveloperModeEnabled) {
+        // release 构建没有开发者工具；已开启开发者模式时也只显示关于信息
+        if (!BuildConfig.DEBUG || isDeveloperModeEnabled) {
             showToast(getString(R.string.settings_about_message), Toast.LENGTH_LONG)
             return
         }
@@ -109,7 +119,7 @@ class SettingsFragment : Fragment() {
             }
             remaining <= 3 -> {
                 // 提示剩余次数
-                showToast(getString(R.string.developer_mode_remaining, remaining))
+                showToast(resources.getQuantityString(R.plurals.developer_mode_remaining, remaining, remaining))
             }
             else -> {
                 showToast(getString(R.string.settings_about_message), Toast.LENGTH_LONG)
@@ -122,8 +132,21 @@ class SettingsFragment : Fragment() {
         currentToast = Toast.makeText(requireContext(), message, duration).also { it.show() }
     }
 
+    private fun openPrivacyPolicy() {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_policy_url)))
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            showToast(getString(R.string.privacy_policy_open_failed))
+        }
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val DEV_TOOLS_ACTIVITY = "com.gaoshiqi.otakumap.TestActivity"
     }
 }

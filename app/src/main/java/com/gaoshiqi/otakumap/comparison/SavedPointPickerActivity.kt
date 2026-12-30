@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,18 +59,24 @@ import com.gaoshiqi.camera.ComparisonCameraModule
 import com.gaoshiqi.camera.ComparisonPhotoData
 import com.gaoshiqi.camera.GalleryModule
 import com.gaoshiqi.otakumap.R
+import com.gaoshiqi.otakumap.utils.adaptiveGridCells
 import com.gaoshiqi.room.SavedPointEntity
 
 /** 16:9 宽高比 */
 private const val ASPECT_RATIO_16_9 = 16f / 9f
 
 /**
- * 将 SavedPointEntity 转换为 ComparisonPhotoData
+ * 将 SavedPointEntity 转换为 ComparisonPhotoData。
+ * ComparisonPhotoData 要求名称非空，历史收藏可能存入了空的地点名或番剧名，需要兜底。
  */
-private fun SavedPointEntity.toComparisonPhotoData() = ComparisonPhotoData(
+private fun SavedPointEntity.toComparisonPhotoData(context: Context) = ComparisonPhotoData(
     referenceImageUrl = pointImage,
-    pointName = pointNameCn.ifBlank { pointName },
-    subjectName = subjectName,
+    pointName = pointNameCn.ifBlank { pointName }.ifBlank {
+        context.getString(com.gaoshiqi.map.R.string.unnamed_point)
+    },
+    subjectName = subjectName.ifBlank {
+        context.getString(com.gaoshiqi.map.R.string.unknown_subject)
+    },
     subjectCover = subjectCover,
     episode = episode,
     lat = lat,
@@ -105,7 +110,7 @@ class SavedPointPickerActivity : ComponentActivity() {
                         onPointSelected = { point ->
                             ComparisonCameraModule.startCamera(
                                 context = this,
-                                data = point.toComparisonPhotoData()
+                                data = point.toComparisonPhotoData(this)
                             )
                         },
                         onOpenGallery = {
@@ -176,7 +181,7 @@ private fun SavedPointPickerScreen(
             }
             is SavedPointPickerState.Empty -> {
                 EmptyContent(
-                    message = state.message,
+                    message = stringResource(state.messageId),
                     modifier = Modifier.padding(paddingValues)
                 )
             }
@@ -220,7 +225,7 @@ private fun EmptyContent(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = stringResource(R.string.comparison_picker_empty),
+            text = message,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -259,7 +264,7 @@ private fun PointsGrid(
     modifier: Modifier = Modifier
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = adaptiveGridCells(minItemWidthDp = 160),
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -280,6 +285,9 @@ private fun PointCard(
     point: SavedPointEntity,
     onClick: () -> Unit
 ) {
+    val unnamedPoint = stringResource(com.gaoshiqi.map.R.string.unnamed_point)
+    val unknownSubject = stringResource(com.gaoshiqi.map.R.string.unknown_subject)
+    val title = point.pointNameCn.ifBlank { point.pointName }.ifBlank { unnamedPoint }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -291,7 +299,7 @@ private fun PointCard(
             // 图片
             GlideImage(
                 model = point.pointImage,
-                contentDescription = point.pointNameCn.ifBlank { point.pointName },
+                contentDescription = title,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(ASPECT_RATIO_16_9)
@@ -322,14 +330,14 @@ private fun PointCard(
                     .padding(12.dp)
             ) {
                 Text(
-                    text = point.pointNameCn.ifBlank { point.pointName },
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = point.subjectName,
+                    text = point.subjectName.ifBlank { unknownSubject },
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     maxLines = 1,

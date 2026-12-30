@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="chip_stroke_width">1dp</dimen>
+    <dimen name="detail_cover_width">175dp</dimen>
+    <dimen name="detail_cover_height">245dp</dimen>
 </resources>

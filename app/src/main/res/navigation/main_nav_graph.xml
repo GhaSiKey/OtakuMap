@@ -7,12 +7,12 @@
     <fragment
         android:id="@+id/nav_ranking"
         android:name="com.gaoshiqi.otakumap.homepage.RankingFragment"
-        android:label="排行榜" />
+        android:label="@string/ranking_title" />
 
     <fragment
         android:id="@+id/nav_schedule"
         android:name="com.gaoshiqi.otakumap.homepage.ScheduleFragment"
-        android:label="每日更新" />
+        android:label="@string/schedule_title" />
 
     <fragment
         android:id="@+id/nav_collection"
@@ -22,11 +22,11 @@
     <fragment
         android:id="@+id/nav_saved_points"
         android:name="com.gaoshiqi.otakumap.savedpoints.MySavedPointsFragment"
-        android:label="圣地收藏" />
+        android:label="@string/my_saved_points" />
 
     <fragment
         android:id="@+id/nav_settings"
         android:name="com.gaoshiqi.otakumap.homepage.SettingsFragment"
-        android:label="设置" />
+        android:label="@string/settings_title" />
 
 </navigation>

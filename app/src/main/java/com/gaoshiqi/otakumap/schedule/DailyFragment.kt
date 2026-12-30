@@ -8,7 +8,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.gaoshiqi.otakumap.databinding.FragmentDailyBinding
-import com.gaoshiqi.otakumap.schedule.adapter.BangumiAdapter
+import com.gaoshiqi.otakumap.utils.centerContentWithin
 
 /**
  * Created by gaoshiqi
@@ -34,7 +34,6 @@ class DailyFragment: Fragment() {
         ViewModelProvider(requireActivity())[CalendarViewModel::class.java]
     }
     private var mWeekdayId: Int = 0
-    private val mAdapter: BangumiAdapter = BangumiAdapter()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,50 +54,10 @@ class DailyFragment: Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        initView()
-        initObserver()
-    }
-
-    private fun initView() {
         mBinding.recyclerView.apply {
             layoutManager = LinearLayoutManager(requireContext())
-            adapter = mAdapter
+            centerContentWithin()
         }
-    }
-
-    private fun initObserver() {
-        viewModel.calendarData.observe(viewLifecycleOwner) { response ->
-            val today = response.firstOrNull { it.weekday?.id == mWeekdayId }
-            today?.let {
-                val items = it.items ?: emptyList()
-                if (items.isEmpty()) {
-                    showEmpty()
-                } else {
-                    hideLoadingState()
-                    mAdapter.setData(items)
-                }
-            }
-        }
-
-        viewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            if (isLoading) {
-                showLoading()
-            }
-        }
-    }
-
-    private fun showLoading() {
-        mBinding.loadingStateView.showLoading()
-        mBinding.recyclerView.visibility = View.GONE
-    }
-
-    private fun showEmpty() {
-        mBinding.loadingStateView.showEmpty()
-        mBinding.recyclerView.visibility = View.GONE
-    }
-
-    private fun hideLoadingState() {
-        mBinding.loadingStateView.hide()
-        mBinding.recyclerView.visibility = View.VISIBLE
+        viewModel.bindDay(viewLifecycleOwner, mWeekdayId, mBinding.recyclerView, mBinding.loadingStateView)
     }
 }

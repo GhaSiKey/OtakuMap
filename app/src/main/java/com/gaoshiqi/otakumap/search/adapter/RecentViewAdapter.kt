@@ -42,7 +42,7 @@ class RecentViewAdapter : RecyclerView.Adapter<RecentViewAdapter.ViewHolder>() {
         fun bind(data: RecentViewEntity) {
             val context = view.context
             cover.loadCover(data.imageUrl, R.drawable.placeholder_cover)
-            title.text = data.displayName
+            title.text = data.displayName.ifBlank { context.getString(com.gaoshiqi.map.R.string.unknown_subject) }
 
             if (data.score > 0) {
                 score.text = context.getString(R.string.recent_view_score_format, data.score)

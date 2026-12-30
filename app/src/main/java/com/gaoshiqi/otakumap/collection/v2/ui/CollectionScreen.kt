@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -42,6 +41,7 @@ import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.collection.v2.viewmodel.CollectionIntent
 import com.gaoshiqi.otakumap.collection.v2.viewmodel.CollectionState
 import com.gaoshiqi.otakumap.collection.v2.viewmodel.STATUS_ALL
+import com.gaoshiqi.otakumap.utils.adaptiveGridCells
 import kotlinx.coroutines.launch
 
 /**
@@ -77,8 +77,9 @@ fun CollectionScreenContent(
     }
 
     // 错误提示
-    LaunchedEffect(state.errorMessage) {
-        state.errorMessage?.let { message ->
+    state.errorMessageResId?.let { messageResId ->
+        val message = stringResource(messageResId)
+        LaunchedEffect(message) {
             snackbarHostState.showSnackbar(message)
             onClearError()
         }
@@ -121,7 +122,8 @@ fun CollectionScreenContent(
             } else {
                 // 网格列表
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    // 大屏按可用宽度增加列数；手机竖屏保持 3 列
+                    columns = adaptiveGridCells(minItemWidthDp = 160, minColumns = 3),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -176,7 +178,7 @@ fun CollectionScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.camera_back)
                         )
                     }
                 },
@@ -185,7 +187,7 @@ fun CollectionScreen(
                         IconButton(onClick = { showSortMenu = true }) {
                             Icon(
                                 imageVector = Icons.Default.MoreVert,
-                                contentDescription = "Sort"
+                                contentDescription = stringResource(R.string.filter_sort_title)
                             )
                         }
                         DropdownMenu(

@@ -21,6 +21,13 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/pointImageStatus"
+            style="@style/SceneImageStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
     </androidx.cardview.widget.CardView>
 
     <TextView
@@ -41,7 +48,7 @@
         android:id="@+id/pointId"
         tools:text="ID: 123456789"
         android:textSize="12sp"
-        android:textColor="@color/black_40"
+        android:textColor="@color/secondary_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
@@ -60,13 +67,14 @@
         <ImageView
             android:layout_width="16dp"
             android:layout_height="16dp"
+            android:contentDescription="@null"
             android:src="@drawable/ic_vector_vv" />
 
         <TextView
             android:id="@+id/pointEpisode"
             tools:text="Episode 1"
             android:textSize="12sp"
-            android:textColor="@color/black_40"
+            android:textColor="@color/secondary_text"
             android:layout_marginStart="4dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />

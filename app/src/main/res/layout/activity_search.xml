@@ -25,6 +25,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_marginStart="16dp"
+            android:contentDescription="@string/camera_back"
             android:src="@drawable/ic_toolbar_title_back" />
 
         <LinearLayout
@@ -42,7 +43,8 @@
                 android:id="@+id/search_icon"
                 android:layout_width="16dp"
                 android:layout_height="16dp"
-                android:src="@drawable/ic_vector_search_16"/>
+                android:contentDescription="@null"
+                android:src="@drawable/ic_vector_search_16" />
 
             <EditText
                 android:id="@+id/search_bar"
@@ -133,6 +135,13 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         app:layout_constraintTop_toBottomOf="@id/idle_content_container"
+        app:layout_constraintBottom_toTopOf="@id/retry_bar" />
+
+    <include
+        android:id="@+id/retry_bar"
+        layout="@layout/layout_request_retry"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         app:layout_constraintBottom_toBottomOf="parent" />
 
     <com.gaoshiqi.otakumap.widget.LoadingStateView

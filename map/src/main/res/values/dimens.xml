@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 大屏内容最大宽度，避免列表在平板/桌面窗口横向拉满 -->
+    <dimen name="content_max_width">840dp</dimen>
+    <!-- 横屏地图点位侧栏宽度 -->
+    <dimen name="map_side_panel_width">380dp</dimen>
+    <!-- 点位卡片封面高度；横屏侧栏更宽，适当提高封面，减少裁剪 -->
+    <dimen name="map_card_cover_height">120dp</dimen>
+</resources>

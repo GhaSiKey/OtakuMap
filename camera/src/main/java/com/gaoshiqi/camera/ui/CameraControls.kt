@@ -32,6 +32,10 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
@@ -91,7 +95,7 @@ fun CameraControls(
             if (latestPhotoUri != null) {
                 GlideImage(
                     model = latestPhotoUri,
-                    contentDescription = "Latest photo",
+                    contentDescription = stringResource(R.string.camera_latest_photo),
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(8.dp)),
@@ -100,7 +104,7 @@ fun CameraControls(
             } else {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_gallery),
-                    contentDescription = "Gallery",
+                    contentDescription = stringResource(R.string.camera_gallery),
                     tint = Color.White,
                     modifier = Modifier.size(24.dp)
                 )
@@ -108,6 +112,7 @@ fun CameraControls(
         }
 
         // 拍照按钮（带缩放动画）
+        val shutterDescription = stringResource(R.string.camera_take_photo)
         Box(
             modifier = Modifier
                 .size(72.dp)
@@ -115,7 +120,8 @@ fun CameraControls(
                 .clip(CircleShape)
                 .background(Color.White)
                 .border(4.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                .clickable(enabled = !isCapturing, onClick = onTakePhoto),
+                .semantics { contentDescription = shutterDescription }
+                .clickable(enabled = !isCapturing, role = Role.Button, onClick = onTakePhoto),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -138,7 +144,7 @@ fun CameraControls(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_switch_camera),
-                contentDescription = "Switch camera",
+                contentDescription = stringResource(R.string.camera_switch),
                 tint = Color.White,
                 modifier = Modifier.size(24.dp)
             )

@@ -12,7 +12,7 @@ data class CommentResponse(
 
 data class CommentData(
     val id: Long,
-    val user: CommentUser,
+    val user: CommentUser?,
     val type: Int,
     val rate: Int,
     val comment: String,
@@ -21,16 +21,16 @@ data class CommentData(
 
 data class CommentUser(
     val id: Long,
-    val username: String,
-    val nickname: String,
-    val avatar: CommentAvatar,
+    val username: String?,
+    val nickname: String?,
+    val avatar: CommentAvatar?,
     val group: Int,
     val sign: String,
     val joinedAt: Long
 )
 
 data class CommentAvatar(
-    val small: String,
-    val medium: String,
-    val large: String
+    val small: String?,
+    val medium: String?,
+    val large: String?
 )

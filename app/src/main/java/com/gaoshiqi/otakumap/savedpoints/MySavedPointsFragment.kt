@@ -74,10 +74,11 @@ class MySavedPointsFragment : Fragment() {
     }
 
     private fun initData() {
-        lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 mRepository.allSavedPoints.collectLatest { points ->
                     if (points.isEmpty()) {
+                        mAdapter.submitList(emptyList())
                         showEmpty()
                     } else {
                         hideLoadingState()
@@ -143,6 +144,7 @@ class MySavedPointsFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        binding.recyclerViewSavedPoints.adapter = null
         super.onDestroyView()
         _binding = null
     }

@@ -8,7 +8,6 @@
     <string name="loading_state_empty">No data available</string>
     <string name="loading_state_error">Failed to load</string>
     <string name="loading_state_retry">Tap to retry</string>
-    <string name="loading_state_icon_desc">Status icon</string>
 
     <!-- CollectionFragment -->
     <string name="collection_empty_action">Explore more</string>
@@ -35,10 +34,17 @@
     <string name="saved_points_empty_action">Discover more</string>
     <string name="saved_points_gallery">My Photos</string>
     <string name="go_to_detail">View details</string>
-    <string name="point_count_format">%d locations</string>
+    <plurals name="point_count_format">
+        <item quantity="one">%1$d location</item>
+        <item quantity="other">%1$d locations</item>
+    </plurals>
     <string name="points_view_all">View all</string>
+    <string name="points_view_all_map">View all on map</string>
 
     <!-- SearchActivity -->
+    <string name="search_history_edit">Edit search history</string>
+    <string name="search_history_delete_item">Delete “%1$s” from history</string>
+    <string name="rank_number">%1$d</string>
     <string name="search_history_title">History</string>
     <string name="search_history_clear">Clear</string>
     <string name="search_history_clear_confirm_title">Clear search history</string>
@@ -50,7 +56,10 @@
     <string name="search_please_input">Please enter search content</string>
     <string name="search_hint">Search for anime you want to watch</string>
     <string name="search_no_result">No results found</string>
-    <string name="search_result_count">Found %d results</string>
+    <plurals name="search_result_count">
+        <item quantity="one">Found %1$d result</item>
+        <item quantity="other">Found %1$d results</item>
+    </plurals>
     <string name="search_input_hint">Enter keywords to search</string>
     <string name="search_failed">Search failed</string>
     <string name="load_failed">Failed to load</string>
@@ -78,7 +87,10 @@
     <string name="detail_rank_format">Rank #%d</string>
     <string name="detail_no_rank">Not ranked</string>
     <string name="detail_air_date_unknown">TBD</string>
-    <string name="detail_eps_format">%d episodes</string>
+    <plurals name="detail_eps_format">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
     <string name="detail_eps_unknown">Unknown</string>
     <string name="detail_rating">Rating</string>
     <string name="detail_broadcast_info">Broadcast Info</string>
@@ -125,9 +137,17 @@
 
     <!-- Common -->
     <string name="copied_to_clipboard">Copied to clipboard</string>
-    <string name="unknown_error">Unknown error</string>
-    <string name="air_start_format">Started airing on %s</string>
-    <string name="score_count_format">%s ratings</string>
+    <string name="item_id_format">ID: %1$s</string>
+    <string name="request_failed_http">%1$s (HTTP %2$s)</string>
+    <string name="date_just_now">Just now</string>
+    <string name="date_minutes_ago">%1$d min ago</string>
+    <string name="date_hours_ago">%1$d hr ago</string>
+    <string name="comment_anonymous">Anonymous</string>
+    <string name="comparison_picker_no_images">No saved locations with images</string>
+    <string name="filter_rating_invalid">Enter a rating between 0 and 10.</string>
+    <string name="filter_value_format">%1$s: %2$s</string>
+    <string name="episode_with_time">%1$s · %2$s</string>
+    <string name="character_image_description">Picture of %1$s</string>
 
     <!-- SettingsFragment -->
     <string name="settings_title">Settings</string>
@@ -142,18 +162,22 @@
     <string name="settings_about_message">Bangumi Pilgrimage App\nDedicated to providing the best pilgrimage experience for anime fans</string>
     <string name="settings_feedback_message">Thank you for your feedback! Please contact us through the app store or official channels</string>
     <string name="developer_mode_enabled">Developer mode enabled</string>
-    <string name="developer_mode_remaining">Tap %d more times to enable developer mode</string>
-
-    <!-- BangumiTodayActivity -->
-    <string name="loading_text">Loading...</string>
-    <string name="load_complete">Loading complete</string>
+    <plurals name="developer_mode_remaining">
+        <item quantity="one">Tap %1$d more time to enable developer mode</item>
+        <item quantity="other">Tap %1$d more times to enable developer mode</item>
+    </plurals>
+    <string name="settings_privacy_policy">Privacy Policy</string>
+    <string name="privacy_policy_open_failed">Unable to open the privacy policy. Please install a web browser.</string>
 
     <!-- LitePointAdapter -->
     <string name="coordinate_format">Coordinates: %1$s, %2$s</string>
 
     <!-- BangumiDetailActivity -->
     <string name="detail_air_start">Started airing:</string>
-    <string name="detail_score_count_format">%s ratings:</string>
+    <plurals name="detail_score_count_format">
+        <item quantity="one">%1$s rating:</item>
+        <item quantity="other">%1$s ratings:</item>
+    </plurals>
     <string name="detail_style">Style:</string>
 
     <!-- Collection Empty -->
@@ -167,9 +191,9 @@
 
     <!-- Bottom Navigation -->
     <string name="nav_ranking">Rankings</string>
-    <string name="nav_schedule">Daily Updates</string>
+    <string name="nav_schedule">Schedule</string>
     <string name="nav_collection">Collection</string>
-    <string name="nav_saved_points">Saved Places</string>
+    <string name="nav_saved_points">Locations</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Collection V2 -->
@@ -191,11 +215,14 @@
     <!-- Comparison Camera Picker -->
     <string name="comparison_picker_title">Select Location</string>
     <string name="comparison_picker_empty">No saved locations</string>
-    <string name="comparison_picker_empty_hint">Save some pilgrimage locations first to use comparison camera</string>
+    <string name="comparison_picker_empty_hint">Save a location with a picture to take a comparison photo.</string>
     <string name="camera_back">Back</string>
     <string name="comparison_gallery">Gallery</string>
 
     <!-- UI Demo -->
+    <string name="ui_demo_open">Selected: %1$s</string>
+    <string name="ui_demo_more">More: %1$s</string>
+    <string name="ui_demo_info">Layouts: %1$d (1–9 cards)</string>
     <string name="ui_demo_title">UI Demo</string>
     <string name="ui_demo_loading">Loading data…</string>
     <string name="test_ui_demo">UI Demo</string>
@@ -241,10 +268,10 @@
     <string name="devtools_desc_anr_test">Block the main thread for 10s to trigger an ANR report</string>
 
     <!-- Search Result Card -->
-    <string name="card_air_date_format">%s started airing</string>
-    <string name="card_air_date_platform_format">%1$s started airing · %2$s</string>
-    <string name="card_watching_count_format">%s watching</string>
-    <string name="card_score_count_format">%s rated</string>
+    <string name="card_air_date_format">Aired %1$s</string>
+    <string name="card_air_date_platform_format">Aired %1$s · %2$s</string>
+    <string name="card_watching_count_format">%1$s watching</string>
+    <string name="card_score_count_format">%1$s rated</string>
 
     <!-- Recent Views -->
     <string name="recent_views_title">Recent Views</string>
@@ -261,11 +288,24 @@
     <string name="filter_sort_rank">Rank</string>
     <string name="filter_sort_score">Score</string>
     <string name="filter_type_title">Subject Type</string>
+    <string name="filter_all_types">All types</string>
+    <string name="filter_meta_tag">Public tag</string>
+    <string name="filter_date_invalid">Enter a valid date in YYYY-MM-DD format.</string>
+    <string name="filter_date_reversed">The end date cannot be before the start date.</string>
+    <string name="filter_rating_count_invalid">Enter a whole number from 0 to 2147483647.</string>
+    <string name="filter_rank_invalid">Enter a whole number from 1 to 2147483647.</string>
+    <string name="filter_range_reversed">The upper bound must not be less than the lower bound.</string>
     <string name="filter_tag_title">Tags</string>
     <string name="filter_tag_hint">Enter tag</string>
     <string name="filter_tag_add">Add</string>
-    <string name="filter_tag_limit">Up to %d tags allowed</string>
-    <string name="filter_tag_too_long">Tag cannot exceed %d characters</string>
+    <plurals name="filter_tag_limit">
+        <item quantity="one">Use up to %1$d tag.</item>
+        <item quantity="other">Use up to %1$d tags.</item>
+    </plurals>
+    <plurals name="filter_tag_too_long">
+        <item quantity="one">Use up to %1$d character per tag.</item>
+        <item quantity="other">Use up to %1$d characters per tag.</item>
+    </plurals>
     <string name="filter_tag_duplicate">Tag already added</string>
     <string name="filter_air_date_title">Air Date</string>
     <string name="filter_date_start">Start date</string>

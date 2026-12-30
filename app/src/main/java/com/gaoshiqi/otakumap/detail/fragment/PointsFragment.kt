@@ -1,15 +1,14 @@
 package com.gaoshiqi.otakumap.detail.fragment
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.gaoshiqi.otakumap.databinding.FragmentPointsBinding
+import com.gaoshiqi.otakumap.utils.BangumiUtils
 import com.gaoshiqi.otakumap.detail.adapter.BangumiPointAdapter
 import com.gaoshiqi.otakumap.detail.viewmodel.BangumiPointsState
 import com.gaoshiqi.otakumap.detail.viewmodel.BangumiPointsViewModel
@@ -17,7 +16,6 @@ import com.gaoshiqi.map.MapActivity
 import com.google.android.material.chip.Chip
 import com.gaoshiqi.map.MapBottomSheetFragment
 import com.gaoshiqi.map.data.LitePoint
-import com.gaoshiqi.map.utils.PointListSingleton
 
 /**
  * Created by gaoshiqi
@@ -51,12 +49,14 @@ class PointsFragment: Fragment() {
         ViewModelProvider(requireActivity())[BangumiPointsViewModel::class.java]
     }
     private var pointList: List<LitePoint> ?= null
+    private var renderedEpisodes: List<String>? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
+        renderedEpisodes = null
         mBinding = FragmentPointsBinding.inflate(inflater, container, false)
         return mBinding.root
     }
@@ -78,35 +78,42 @@ class PointsFragment: Fragment() {
     private fun initObserver() {
         mViewModel.state.observe(viewLifecycleOwner) {state ->
             when (state) {
-                is BangumiPointsState.LOADING -> showLoading()
+                is BangumiPointsState.LOADING -> {
+                    showLoading()
+                    mBinding.fabMap.hide()
+                }
                 is BangumiPointsState.SUCCESS -> {
                     if (state.data.isEmpty()) {
+                        pointList = null
                         showEmpty()
-                        mBinding.watchAll.visibility = View.GONE
+                        mBinding.fabMap.hide()
                         mBinding.episodeScrollView.visibility = View.GONE
                         return@observe
                     }
                     hideLoading()
+                    // 同一批点位可能因番剧信息晚到再发布一次，列表内容不变，滚动位置保持
                     mAdapter.updateList(state.data)
-                    mBinding.watchAll.visibility = View.VISIBLE
+                    mBinding.fabMap.show()
                     mBinding.episodeScrollView.visibility = View.VISIBLE
                     pointList = mViewModel.getRawPoints()
                     updateEpisodeChips()
                 }
                 is BangumiPointsState.ERROR -> {
-                    Toast.makeText(requireContext(), state.msg, Toast.LENGTH_SHORT).show()
+                    pointList = null
+                    mBinding.fabMap.hide()
                     mBinding.episodeScrollView.visibility = View.GONE
-                    showEmpty()
+                    mBinding.rvPoints.visibility = View.GONE
+                    mBinding.loadingStateView.showError(state.error.text(requireContext())) {
+                        mViewModel.loadPoints(mSubjectId)
+                    }
                 }
             }
         }
 
-        mBinding.watchAll.setOnClickListener {
-            if (pointList.isNullOrEmpty()) return@setOnClickListener
-            PointListSingleton.setPointList(pointList!!)
-
-            val intent = Intent(requireContext(), MapActivity::class.java)
-            startActivity(intent)
+        mBinding.fabMap.setOnClickListener {
+            val points = pointList
+            if (points.isNullOrEmpty()) return@setOnClickListener
+            MapActivity.start(requireContext(), points)
         }
     }
 
@@ -128,12 +135,15 @@ class PointsFragment: Fragment() {
     private fun updateEpisodeChips() {
         val episodes = mViewModel.getEpisodeList()
         if (episodes.isEmpty()) return
+        // 番剧信息晚到时会再次发布同一批点位，集数未变就不重建 Chip，避免列表被滚回顶部
+        if (episodes == renderedEpisodes) return
+        renderedEpisodes = episodes
 
         mBinding.chipGroupEpisodes.removeAllViews()
 
-        episodes.forEachIndexed { index, episode ->
+        episodes.forEach { episode ->
             val chip = Chip(requireContext()).apply {
-                text = formatEpisodeDisplayName(episode)
+                text = BangumiUtils.episodeLabel(episode, context)
                 isCheckable = true
                 isClickable = true
                 
@@ -158,14 +168,6 @@ class PointsFragment: Fragment() {
         }
     }
 
-    private fun formatEpisodeDisplayName(episode: String): String {
-        return when {
-            episode == "其他" -> "其他"
-            episode.matches("\\d+".toRegex()) -> "第${episode}集"
-            else -> episode
-        }
-    }
-
     private fun scrollToEpisode(episode: String) {
         val position = mViewModel.getPositionForEpisode(episode)
         if (position != -1) {
@@ -175,5 +177,19 @@ class PointsFragment: Fragment() {
             }
         }
     }
-    
+
+    override fun onResume() {
+        super.onResume()
+        // 如果有数据，显示 FAB
+        if (!pointList.isNullOrEmpty()) {
+            mBinding.fabMap.show()
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // 切换到其他 Tab 时隐藏 FAB
+        mBinding.fabMap.hide()
+    }
+
 }

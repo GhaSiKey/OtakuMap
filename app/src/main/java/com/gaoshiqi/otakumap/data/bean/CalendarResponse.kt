@@ -45,7 +45,12 @@ data class Images(
     val medium: String? = null,
     val small: String? = null,
     val grid: String? = null,
-)
+) {
+    val coverUrl: String?
+        get() = firstImageUrl(large, common, medium, small, grid)
+}
+
+internal fun firstImageUrl(vararg urls: String?): String? = urls.firstOrNull { !it.isNullOrBlank() }
 
 data class Rating(
     val total: Int? = null,

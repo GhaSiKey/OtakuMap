@@ -52,11 +52,13 @@ class SavedPointGroupAdapter(
 
         fun bind(group: SavedPointGroup) {
             // 番剧名称
-            binding.tvSubjectName.text = group.subjectName
+            binding.tvSubjectName.text = group.subjectName.ifBlank {
+                binding.root.context.getString(com.gaoshiqi.map.R.string.unknown_subject)
+            }
 
             // 地点数量
-            binding.tvPointCount.text = binding.root.context.getString(
-                R.string.point_count_format, group.points.size
+            binding.tvPointCount.text = binding.root.resources.getQuantityString(
+                R.plurals.point_count_format, group.points.size, group.points.size
             )
 
             // 跳转详情按钮

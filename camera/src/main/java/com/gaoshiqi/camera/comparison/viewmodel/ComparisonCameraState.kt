@@ -10,7 +10,7 @@ sealed class ComparisonScreenState {
     data object Camera : ComparisonScreenState()
 
     /** 合成图预览模式 */
-    data class PhotoPreview(val composedBitmap: Bitmap) : ComparisonScreenState()
+    data class PhotoPreview(val composedBitmap: Bitmap, val originalBitmap: Bitmap) : ComparisonScreenState()
 }
 
 /**
@@ -37,8 +37,11 @@ sealed class CaptureState {
     /** 正在拍照 */
     data object Capturing : CaptureState()
 
-    /** 正在合成图片 */
-    data object Composing : CaptureState()
+    /** 快门使用的同一帧也用于定格；相册合成时不读取相机画面。 */
+    data class Composing(val frame: Bitmap? = null) : CaptureState()
+
+    /** 两个文件都成功发布前不能重复确认或重拍。 */
+    data object Saving : CaptureState()
 
     /** 保存成功 */
     data class Saved(
@@ -77,6 +80,10 @@ data class ComparisonCameraUiState(
     /** 正在切换摄像头 */
     val isSwitchingCamera: Boolean = false,
 
+    /** Only the current PreviewView may declare the camera ready after its first frame. */
+    val previewReady: Boolean = false,
+    val switchFrame: Bitmap? = null,
+
     /** 参考图信息 */
     val referenceImageUrl: String = "",
     val pointName: String = "",
@@ -93,4 +100,11 @@ data class ComparisonCameraUiState(
 
     /** 是否应该关闭页面 */
     val shouldClose: Boolean = false
-)
+) {
+    val canTakePhoto: Boolean
+        get() = previewReady && !isSwitchingCamera && !isComposing && !shouldClose &&
+            screenState is ComparisonScreenState.Camera && referenceState is ReferenceImageState.Success
+
+    val isComposing: Boolean
+        get() = captureState is CaptureState.Capturing || captureState is CaptureState.Composing
+}

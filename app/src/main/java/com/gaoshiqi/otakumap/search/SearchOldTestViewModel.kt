@@ -3,8 +3,11 @@ package com.gaoshiqi.otakumap.search
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.data.api.BangumiClient
 import com.gaoshiqi.otakumap.data.bean.SubjectSmall
+import com.gaoshiqi.otakumap.utils.RequestError
+import com.gaoshiqi.otakumap.utils.toRequestError
 import kotlinx.coroutines.launch
 
 /**
@@ -43,7 +46,7 @@ class SearchOldTestViewModel : ViewModel() {
                 mList = result.list ?: emptyList()
                 _state.value = SearchOldTestState.Success(mList, total)
             } catch (e: Exception) {
-                _state.value = SearchOldTestState.Error(e.message ?: "Search failed")
+                _state.value = SearchOldTestState.Error(e.toRequestError(R.string.search_failed))
             }
         }
     }
@@ -67,7 +70,7 @@ class SearchOldTestViewModel : ViewModel() {
                 result.list?.let { mList = mList + it }
                 _state.value = SearchOldTestState.Success(mList, total)
             } catch (e: Exception) {
-                _state.value = SearchOldTestState.LoadMoreError(e.message ?: "Load failed")
+                _state.value = SearchOldTestState.LoadMoreError(e.toRequestError(R.string.load_more_failed))
             }
         }
     }
@@ -79,7 +82,7 @@ sealed class SearchOldTestState {
     data object Idle : SearchOldTestState()
     data object Loading : SearchOldTestState()
     data class Success(val data: List<SubjectSmall>, val total: Int) : SearchOldTestState()
-    data class Error(val message: String) : SearchOldTestState()
+    data class Error(val error: RequestError) : SearchOldTestState()
     data object LoadMore : SearchOldTestState()
-    data class LoadMoreError(val message: String) : SearchOldTestState()
+    data class LoadMoreError(val error: RequestError) : SearchOldTestState()
 }

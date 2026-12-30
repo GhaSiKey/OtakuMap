@@ -1,5 +1,6 @@
 package com.gaoshiqi.otakumap.detail.viewmodel
 
+import com.gaoshiqi.otakumap.utils.RequestError
 import com.gaoshiqi.otakumap.detail.adapter.PointListItem
 
 /**
@@ -10,5 +11,5 @@ import com.gaoshiqi.otakumap.detail.adapter.PointListItem
 sealed class BangumiPointsState {
     object LOADING: BangumiPointsState()
     data class SUCCESS(val data: List<PointListItem>): BangumiPointsState()
-    data class ERROR(val msg: String): BangumiPointsState()
+    data class ERROR(val error: RequestError): BangumiPointsState()
 }

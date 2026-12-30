@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -37,7 +36,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -120,7 +122,7 @@ fun GalleryScreen(
             )
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                columns = com.gaoshiqi.camera.util.adaptiveCells(minColumns = 3),
                 contentPadding = PaddingValues(4.dp),
                 modifier = Modifier
                     .fillMaxSize()
@@ -180,6 +182,7 @@ private fun PhotoThumbnail(
                     Modifier
                 }
             )
+            .semantics { if (isSelectionMode) selected = isSelected }
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -187,7 +190,7 @@ private fun PhotoThumbnail(
     ) {
         GlideImage(
             model = photo.uri,
-            contentDescription = photo.fileName,
+            contentDescription = stringResource(R.string.camera_photo_description, photo.fileName),
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
@@ -253,7 +256,7 @@ private fun DeleteSelectedConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.camera_delete_confirm_title)) },
-        text = { Text(stringResource(R.string.camera_delete_selected_message, count)) },
+        text = { Text(pluralStringResource(R.plurals.camera_delete_selected_message, count, count)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(
@@ -264,7 +267,7 @@ private fun DeleteSelectedConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+                Text(stringResource(R.string.camera_cancel))
             }
         }
     )

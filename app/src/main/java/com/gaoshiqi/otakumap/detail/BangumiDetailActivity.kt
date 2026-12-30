@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -74,6 +73,7 @@ class BangumiDetailActivity : AppCompatActivity() {
         if (mSubjectId == 0) {
             Toast.makeText(application, R.string.invalid_bangumi_id, Toast.LENGTH_SHORT).show()
             finish()
+            return
         }
 
         initView()
@@ -102,8 +102,8 @@ class BangumiDetailActivity : AppCompatActivity() {
                     // 设置番剧信息到 PointsViewModel，供圣地巡礼页面使用
                     mPointsViewModel.setSubjectInfo(
                         id = mSubjectId,
-                        name = state.data.displayTitle(),
-                        cover = state.data.images.large
+                        name = state.data.displayTitle().ifBlank { getString(com.gaoshiqi.map.R.string.unknown_subject) },
+                        cover = state.data.images?.coverUrl.orEmpty()
                     )
 
                     val app = application as BangumiApplication
@@ -113,7 +113,7 @@ class BangumiDetailActivity : AppCompatActivity() {
                     saveRecentView(state.data)
                 }
                 is BangumiDetailState.ERROR -> {
-                    showError(state.msg)
+                    showError(state.error.text(this))
                 }
                 else -> {}
             }
@@ -136,12 +136,7 @@ class BangumiDetailActivity : AppCompatActivity() {
                 try {
                     if (isMarked) {
                         // 取消收藏
-                        repository.removeAnimeMark(AnimeEntity(
-                            id = mSubjectId,
-                            name = data.name,
-                            nameCn = data.nameCn,
-                            imageUrl = data.images.large
-                        ))
+                        repository.removeAnimeMarkById(mSubjectId)
                         isMarked = false
                         updateMarkButton(false)
                         showToast(R.string.mark_removed)
@@ -149,9 +144,9 @@ class BangumiDetailActivity : AppCompatActivity() {
                         // 添加收藏
                         repository.addAnimeMark(AnimeEntity(
                             id = mSubjectId,
-                            name = data.name,
-                            nameCn = data.nameCn,
-                            imageUrl = data.images.large
+                            name = data.name.orEmpty(),
+                            nameCn = data.nameCn.orEmpty().trim(),
+                            imageUrl = data.images?.coverUrl.orEmpty()
                         ))
                         isMarked = true
                         updateMarkButton(true)
@@ -175,23 +170,29 @@ class BangumiDetailActivity : AppCompatActivity() {
 
     private fun showBangumiDetail(data: BangumiDetail) {
         // 标题
-        mBinding.bangumiTitle.text = data.displayTitle()
-        // 封面
-        mBinding.ivCover.loadDetail(data.images.large, R.drawable.placeholder_cover)
-        // 点击封面查看大图（带共享元素转场动画）
-        mBinding.ivCover.setOnClickListener {
-            ImageViewerActivity.startWithSharedElement(this, data.images.large, mBinding.ivCover)
+        val title = data.displayTitle().ifBlank { getString(com.gaoshiqi.map.R.string.unknown_subject) }
+        mBinding.bangumiTitle.text = title
+        val cover = data.images?.coverUrl
+        mBinding.ivCover.apply {
+            loadDetail(cover, R.drawable.placeholder_cover)
+            contentDescription = cover?.let { getString(R.string.collection_cover_description, title) }
+            setOnClickListener(if (cover == null) null else View.OnClickListener {
+                ImageViewerActivity.startWithSharedElement(this@BangumiDetailActivity, cover, this)
+            })
+            isClickable = cover != null
         }
-        // 信息
-        mBinding.bangumiAirDate.text = data.date
-        mBinding.bangumiScoreCount.text = getString(R.string.detail_score_count_format, BangumiUtils.convertCount(data.rating?.total ?: 0))
-        mBinding.bangumiScore.text = data.rating?.score?.toString()?: "0.0"
+        val total = data.rating?.total ?: 0
+        mBinding.bangumiAirDate.text = data.date.orEmpty().ifBlank { getString(R.string.detail_air_date_unknown) }
+        mBinding.bangumiScoreCount.text = resources.getQuantityString(
+            R.plurals.detail_score_count_format, total, BangumiUtils.convertCount(total, this)
+        )
+        mBinding.bangumiScore.text = BangumiUtils.formatScore(data.rating?.score, this)
         // 设置标签
         val tagList = BangumiUtils.getTags(data)
         mBinding.bangumiTags.setTags(tagList)
         mBinding.bangumiTags.setOnTagClickListener(object : TagGroupView.OnTagClickListener {
             override fun onTagClick(tag: TagGroupView.Tag, position: Int) {
-                SearchActivity.startWithTag(this@BangumiDetailActivity, tag.text)
+                SearchActivity.startWithMetaTag(this@BangumiDetailActivity, tag.text)
             }
         })
     }
@@ -219,9 +220,9 @@ class BangumiDetailActivity : AppCompatActivity() {
             recentViewRepository.addRecentView(
                 RecentViewEntity(
                     id = mSubjectId,
-                    name = data.name,
-                    nameCn = data.nameCn,
-                    imageUrl = data.images.large,
+                    name = data.name.orEmpty(),
+                    nameCn = data.nameCn.orEmpty().trim(),
+                    imageUrl = data.images?.coverUrl.orEmpty(),
                     score = data.rating?.score ?: 0.0
                 )
             )

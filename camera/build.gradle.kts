@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.gaoshiqi.camera"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24
@@ -71,6 +71,9 @@ dependencies {
 
     // Test
     testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.exifinterface)
     androidTestImplementation(libs.androidx.espresso.core)
 }
