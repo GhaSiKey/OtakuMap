@@ -53,6 +53,8 @@ data class RangeCondition(
     val max: String = ""
 ) : Parcelable {
 
+    internal fun trimmed() = RangeCondition(min.trim(), max.trim())
+
     fun isEmpty(): Boolean = min.isBlank() && max.isBlank()
 
     /**
@@ -90,67 +92,89 @@ data class SearchFilterState(
     val rating: RangeCondition = RangeCondition(),
     val rank: RangeCondition = RangeCondition(),
     val ratingCount: RangeCondition = RangeCondition(),
-    val nsfw: NsfwOption = NsfwOption.NO_FILTER
+    val nsfw: NsfwOption = NsfwOption.NO_FILTER,
+    val metaTags: List<String> = emptyList()
 ) : Parcelable {
 
-    /**
-     * 是否有激活的非默认筛选条件
-     */
-    fun hasActiveFilters(): Boolean {
-        return sort != SortOption.MATCH
-                || types != setOf(SubjectType.ANIME)
-                || tags.isNotEmpty()
-                || airDateStart.isNotBlank()
-                || airDateEnd.isNotBlank()
-                || !rating.isEmpty()
-                || !rank.isEmpty()
-                || !ratingCount.isEmpty()
-                || nsfw != NsfwOption.NO_FILTER
-    }
-
-    /**
-     * 转换为 API 请求所需的 SearchFilter
-     */
-    fun toSearchFilter(): SearchFilter {
-        val typeIds = types.map { it.typeId }.ifEmpty { null }
-
-        val airDateConditions = mutableListOf<String>()
-        if (airDateStart.isNotBlank()) airDateConditions.add(">=$airDateStart")
-        if (airDateEnd.isNotBlank()) airDateConditions.add("<=$airDateEnd")
-
-        val nsfwValue = when (nsfw) {
-            NsfwOption.NO_FILTER -> null
-            NsfwOption.ONLY_NSFW -> true
-            NsfwOption.EXCLUDE -> false
+    /** 公共标签来自详情页；同名手动标签不能重复发送，也不可在移除公共标签后重新出现。 */
+    fun normalized(): SearchFilterState {
+        fun ratingBound(raw: String): String {
+            val value = raw.trim()
+            return if (value.startsWith('.') && value.length > 1) "0$value" else value
         }
-
-        return SearchFilter(
-            type = typeIds,
-            tag = tags.ifEmpty { null },
-            airDate = airDateConditions.ifEmpty { null },
-            rating = rating.toApiConditions(),
-            rank = rank.toApiConditions(),
-            ratingCount = ratingCount.toApiConditions(),
-            nsfw = nsfwValue
+        val publicTags = metaTags.cleanedTags()
+        return copy(
+            types = types.toSet(),
+            tags = tags.cleanedTags().filterNot { it in publicTags },
+            metaTags = publicTags,
+            airDateStart = airDateStart.trim(),
+            airDateEnd = airDateEnd.trim(),
+            rating = RangeCondition(ratingBound(rating.min), ratingBound(rating.max)),
+            rank = rank.trimmed(),
+            ratingCount = ratingCount.trimmed()
         )
     }
 
-    /**
-     * 获取当前激活的筛选条件标签列表，用于搜索栏下方的标签展示
-     */
-    fun getActiveFilterChips(): List<ActiveFilterChip> {
+    private fun List<String>.cleanedTags() = map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    fun hasActiveFilters(): Boolean = normalized() != DEFAULT
+
+    fun toSearchFilter(): SearchFilter = with(normalized()) {
+        SearchFilter(
+            type = types.map { it.typeId }.ifEmpty { null },
+            tag = tags.ifEmpty { null },
+            metaTags = metaTags.ifEmpty { null },
+            airDate = RangeCondition(airDateStart, airDateEnd).toApiConditions(),
+            rating = rating.toApiConditions(),
+            rank = rank.toApiConditions(),
+            ratingCount = ratingCount.toApiConditions(),
+            nsfw = when (nsfw) {
+                NsfwOption.NO_FILTER -> null
+                NsfwOption.ONLY_NSFW -> true
+                NsfwOption.EXCLUDE -> false
+            }
+        )
+    }
+
+    fun removeChip(chip: ActiveFilterChip): SearchFilterState = with(normalized()) {
+        when (chip.type) {
+            ChipType.SORT -> copy(sort = DEFAULT.sort)
+            ChipType.TYPE -> when {
+                chip.typeId == 0 && types.isEmpty() -> copy(types = DEFAULT.types)
+                else -> {
+                    val type = types.find { it.typeId == chip.typeId } ?: return@with this
+                    copy(types = (types - type).ifEmpty { DEFAULT.types })
+                }
+            }
+            ChipType.TAG -> copy(tags = tags - chip.tagValue.trim())
+            ChipType.META_TAG -> copy(metaTags = metaTags - chip.tagValue.trim())
+            ChipType.AIR_DATE -> copy(airDateStart = "", airDateEnd = "")
+            ChipType.RATING -> copy(rating = RangeCondition())
+            ChipType.RATING_COUNT -> copy(ratingCount = RangeCondition())
+            ChipType.RANK -> copy(rank = RangeCondition())
+            ChipType.NSFW -> copy(nsfw = DEFAULT.nsfw)
+        }
+    }
+
+    /** 获取当前激活的筛选条件标签，用于搜索栏下方的标签展示。 */
+    fun getActiveFilterChips(): List<ActiveFilterChip> = with(normalized()) {
         val chips = mutableListOf<ActiveFilterChip>()
 
         if (sort != SortOption.MATCH) {
             chips.add(ActiveFilterChip(ChipType.SORT, sort.labelResId))
         }
 
-        if (types != setOf(SubjectType.ANIME)) {
+        if (types.isEmpty()) {
+            chips.add(ActiveFilterChip(ChipType.TYPE, R.string.filter_all_types))
+        } else if (types != DEFAULT.types) {
             types.forEach { type ->
                 chips.add(ActiveFilterChip(ChipType.TYPE, type.labelResId, typeId = type.typeId))
             }
         }
 
+        metaTags.forEach { tag ->
+            chips.add(ActiveFilterChip(ChipType.META_TAG, R.string.filter_meta_tag, displayText = tag, tagValue = tag))
+        }
         tags.forEach { tag ->
             chips.add(ActiveFilterChip(ChipType.TAG, displayText = tag, tagValue = tag))
         }
@@ -180,7 +204,7 @@ data class SearchFilterState(
             chips.add(ActiveFilterChip(ChipType.NSFW, nsfw.labelResId))
         }
 
-        return chips
+        chips
     }
 
     companion object {
@@ -192,7 +216,7 @@ data class SearchFilterState(
  * 激活筛选条件标签的类型
  */
 enum class ChipType {
-    SORT, TYPE, TAG, AIR_DATE, RATING, RATING_COUNT, RANK, NSFW
+    SORT, TYPE, TAG, META_TAG, AIR_DATE, RATING, RATING_COUNT, RANK, NSFW
 }
 
 /**

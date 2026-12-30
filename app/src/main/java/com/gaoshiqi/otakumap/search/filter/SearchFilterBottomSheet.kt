@@ -1,14 +1,19 @@
 package com.gaoshiqi.otakumap.search.filter
 
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import android.widget.EditText
 import android.widget.Toast
+import androidx.core.os.BundleCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.children
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.setFragmentResult
 import com.gaoshiqi.otakumap.R
 import com.gaoshiqi.otakumap.databinding.FragmentSearchFilterBinding
@@ -16,22 +21,15 @@ import com.gaoshiqi.otakumap.databinding.ItemRangeInputBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.datepicker.MaterialDatePicker
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
+import com.google.android.material.textfield.TextInputLayout
 
-/**
- * 搜索筛选面板 BottomSheet
- * 通过 Fragment Result API 将筛选结果传递给 SearchActivity
- */
+/** 面板内的草稿独立于已应用筛选。只有点应用且全部字段有效时才返回结果。 */
 class SearchFilterBottomSheet : BottomSheetDialogFragment() {
 
     private var _binding: FragmentSearchFilterBinding? = null
     private val binding get() = _binding!!
-
-    private val currentTags = mutableListOf<String>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -44,18 +42,28 @@ class SearchFilterBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        setupSortChips()
-        setupTypeChips()
-        setupNsfwChips()
+        // 三个 include 复用 et_min/et_max，动态 Chip 的 ID 也不稳定。整个表单用一份显式草稿恢复，
+        // 避免框架按 View ID 二次覆盖；滚动位置仍由外层 NestedScrollView 自行恢复。
+        binding.filterFields.isSaveFromParentEnabled = false
+        setupChoices()
         setupTagInput()
         setupDatePickers()
-        setupRangeInputHints()
-        setupButtons()
+        setupRanges()
+        binding.btnReset.setOnClickListener { restoreState(SearchFilterState.DEFAULT) }
+        binding.tvResetTop.setOnClickListener { restoreState(SearchFilterState.DEFAULT) }
+        binding.btnApply.setOnClickListener { applyFilter() }
 
-        val state = arguments?.getParcelable<SearchFilterState>(ARG_FILTER_STATE)
-            ?: SearchFilterState.DEFAULT
-        restoreState(state)
+        val draft = savedInstanceState?.let { BundleCompat.getParcelable(it, KEY_DRAFT, SearchFilterState::class.java) }
+        val initial = arguments?.let { BundleCompat.getParcelable(it, ARG_FILTER_STATE, SearchFilterState::class.java) }
+        restoreState(draft ?: initial?.normalized() ?: SearchFilterState.DEFAULT, savedInstanceState?.getString(KEY_TAG_INPUT).orEmpty())
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (_binding == null) return
+        // 不验证、不 trim、不将待输入的标签合并到 Chip；无效输入也应允许在重建后继续编辑。
+        outState.putParcelable(KEY_DRAFT, collectDraft())
+        outState.putString(KEY_TAG_INPUT, binding.etTag.text.toString())
     }
 
     override fun onStart() {
@@ -73,13 +81,9 @@ class SearchFilterBottomSheet : BottomSheetDialogFragment() {
         behavior.peekHeight = desiredHeight
         behavior.maxHeight = desiredHeight
         behavior.isFitToContents = true
+        // The handle is a non-clickable child: let BottomSheetBehavior intercept drags itself.
         behavior.isDraggable = true
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
-
-        // 拖动条区域下拉 → 关闭弹窗
-        binding.dragHandleArea.setOnTouchListener { _, event ->
-            bottomSheet.onTouchEvent(event)
-        }
     }
 
     /** 大屏上把弹窗宽度限制在 640dp，并居中显示 */
@@ -94,318 +98,227 @@ class SearchFilterBottomSheet : BottomSheetDialogFragment() {
         _binding = null
     }
 
-    // ==================== 初始化 UI ====================
-
-    private fun setupSortChips() {
-        SortOption.entries.forEach { option ->
-            val chip = createChoiceChip(getString(option.labelResId))
-            chip.tag = option
-            binding.chipGroupSort.addView(chip)
+    private fun setupChoices() = with(binding) {
+        SortOption.entries.forEach { chipGroupSort.addChoice(it, it.labelResId) }
+        SubjectType.entries.forEach { chipGroupType.addChoice(it, it.labelResId) }
+        NsfwOption.entries.forEach { chipGroupNsfw.addChoice(it, it.labelResId) }
+        chipGroupType.setOnCheckedStateChangeListener { _, checkedIds ->
+            tvAllTypes.isVisible = checkedIds.isEmpty()
         }
     }
 
-    private fun setupTypeChips() {
-        SubjectType.entries.forEach { type ->
-            val chip = createFilterChip(getString(type.labelResId))
-            chip.tag = type
-            binding.chipGroupType.addView(chip)
-        }
-    }
-
-    private fun setupNsfwChips() {
-        NsfwOption.entries.forEach { option ->
-            val chip = createChoiceChip(getString(option.labelResId))
-            chip.tag = option
-            binding.chipGroupNsfw.addView(chip)
-        }
-    }
-
-    private fun setupTagInput() {
-        binding.btnAddTag.setOnClickListener { addTag() }
-        binding.etTag.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                addTag()
-                true
-            } else false
-        }
-    }
-
-    private fun setupDatePickers() {
-        binding.etDateStart.setOnClickListener {
-            showDatePicker { date -> binding.etDateStart.setText(date) }
-        }
-        binding.etDateEnd.setOnClickListener {
-            showDatePicker { date -> binding.etDateEnd.setText(date) }
-        }
-        // 长按清除日期
-        binding.etDateStart.setOnLongClickListener {
-            binding.etDateStart.text?.clear()
-            true
-        }
-        binding.etDateEnd.setOnLongClickListener {
-            binding.etDateEnd.text?.clear()
-            true
-        }
-    }
-
-    private fun setupRangeInputHints() {
-        val ratingBinding = ItemRangeInputBinding.bind(binding.rangeRating.root)
-        ratingBinding.tilMin.hint = getString(R.string.filter_rating_min)
-        ratingBinding.tilMax.hint = getString(R.string.filter_rating_max)
-
-        val ratingCountBinding = ItemRangeInputBinding.bind(binding.rangeRatingCount.root)
-        ratingCountBinding.tilMin.hint = getString(R.string.filter_rating_count_min)
-        ratingCountBinding.tilMax.hint = getString(R.string.filter_rating_count_max)
-        ratingCountBinding.etMin.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        ratingCountBinding.etMax.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-
-        val rankBinding = ItemRangeInputBinding.bind(binding.rangeRank.root)
-        rankBinding.tilMin.hint = getString(R.string.filter_rank_min)
-        rankBinding.tilMax.hint = getString(R.string.filter_rank_max)
-        rankBinding.etMin.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        rankBinding.etMax.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-    }
-
-    private fun setupButtons() {
-        binding.btnReset.setOnClickListener { resetToDefault() }
-        binding.tvResetTop.setOnClickListener { resetToDefault() }
-        binding.btnApply.setOnClickListener { applyFilter() }
-    }
-
-    // ==================== 状态回显 ====================
-
-    private fun restoreState(state: SearchFilterState) {
-        // 排序
-        for (i in 0 until binding.chipGroupSort.childCount) {
-            val chip = binding.chipGroupSort.getChildAt(i) as Chip
-            if (chip.tag == state.sort) {
-                chip.isChecked = true
-                break
-            }
-        }
-
-        // 类型
-        for (i in 0 until binding.chipGroupType.childCount) {
-            val chip = binding.chipGroupType.getChildAt(i) as Chip
-            chip.isChecked = (chip.tag as SubjectType) in state.types
-        }
-
-        // 标签
-        currentTags.clear()
-        state.tags.forEach { addTagChip(it) }
-
-        // 日期
-        binding.etDateStart.setText(state.airDateStart)
-        binding.etDateEnd.setText(state.airDateEnd)
-
-        // 评分
-        val ratingBinding = ItemRangeInputBinding.bind(binding.rangeRating.root)
-        ratingBinding.etMin.setText(state.rating.min)
-        ratingBinding.etMax.setText(state.rating.max)
-
-        // 评分人数
-        val ratingCountBinding = ItemRangeInputBinding.bind(binding.rangeRatingCount.root)
-        ratingCountBinding.etMin.setText(state.ratingCount.min)
-        ratingCountBinding.etMax.setText(state.ratingCount.max)
-
-        // 排名
-        val rankBinding = ItemRangeInputBinding.bind(binding.rangeRank.root)
-        rankBinding.etMin.setText(state.rank.min)
-        rankBinding.etMax.setText(state.rank.max)
-
-        // NSFW
-        for (i in 0 until binding.chipGroupNsfw.childCount) {
-            val chip = binding.chipGroupNsfw.getChildAt(i) as Chip
-            if (chip.tag == state.nsfw) {
-                chip.isChecked = true
-                break
-            }
-        }
-    }
-
-    // ==================== 状态收集 ====================
-
-    private fun collectCurrentState(): SearchFilterState? {
-        val sort = getSelectedSort() ?: SortOption.MATCH
-        val types = getSelectedTypes()
-        val rating = collectRange(binding.rangeRating.root)
-        val ratingCount = collectRange(binding.rangeRatingCount.root)
-        val rank = collectRange(binding.rangeRank.root)
-
-        // 验证评分范围 0-10
-        if (!validateRatingRange(rating)) return null
-
-        return SearchFilterState(
-            sort = sort,
-            types = types,
-            tags = currentTags.toList(),
-            airDateStart = binding.etDateStart.text?.toString()?.trim() ?: "",
-            airDateEnd = binding.etDateEnd.text?.toString()?.trim() ?: "",
-            rating = rating,
-            rank = rank,
-            ratingCount = ratingCount,
-            nsfw = getSelectedNsfw() ?: NsfwOption.NO_FILTER
-        )
-    }
-
-    private fun getSelectedSort(): SortOption? {
-        for (i in 0 until binding.chipGroupSort.childCount) {
-            val chip = binding.chipGroupSort.getChildAt(i) as Chip
-            if (chip.isChecked) return chip.tag as SortOption
-        }
-        return null
-    }
-
-    private fun getSelectedTypes(): Set<SubjectType> {
-        val types = mutableSetOf<SubjectType>()
-        for (i in 0 until binding.chipGroupType.childCount) {
-            val chip = binding.chipGroupType.getChildAt(i) as Chip
-            if (chip.isChecked) types.add(chip.tag as SubjectType)
-        }
-        return types
-    }
-
-    private fun getSelectedNsfw(): NsfwOption? {
-        for (i in 0 until binding.chipGroupNsfw.childCount) {
-            val chip = binding.chipGroupNsfw.getChildAt(i) as Chip
-            if (chip.isChecked) return chip.tag as NsfwOption
-        }
-        return null
-    }
-
-    private fun collectRange(rangeView: View): RangeCondition {
-        val rangeBinding = ItemRangeInputBinding.bind(rangeView)
-        return RangeCondition(
-            min = rangeBinding.etMin.text?.toString()?.trim() ?: "",
-            max = rangeBinding.etMax.text?.toString()?.trim() ?: ""
-        )
-    }
-
-    // ==================== 验证 ====================
-
-    private fun validateRatingRange(rating: RangeCondition): Boolean {
-        val minVal = rating.min.toDoubleOrNull()
-        val maxVal = rating.max.toDoubleOrNull()
-
-        if (minVal != null && (minVal < 0 || minVal > 10)) {
-            Toast.makeText(requireContext(), R.string.filter_rating_invalid, Toast.LENGTH_SHORT).show()
-            return false
-        }
-        if (maxVal != null && (maxVal < 0 || maxVal > 10)) {
-            Toast.makeText(requireContext(), R.string.filter_rating_invalid, Toast.LENGTH_SHORT).show()
-            return false
-        }
-        return true
-    }
-
-    // ==================== 标签管理 ====================
-
-    private fun addTag() {
-        val tag = binding.etTag.text?.toString()?.trim() ?: return
-        if (tag.isBlank()) return
-
-        if (currentTags.size >= MAX_TAGS) {
-            val message = resources.getQuantityString(R.plurals.filter_tag_limit, MAX_TAGS, MAX_TAGS)
-            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (tag.length > MAX_TAG_LENGTH) {
-            val message = resources.getQuantityString(R.plurals.filter_tag_too_long, MAX_TAG_LENGTH, MAX_TAG_LENGTH)
-            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (tag in currentTags) {
-            Toast.makeText(requireContext(), R.string.filter_tag_duplicate, Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        addTagChip(tag)
-        binding.etTag.text?.clear()
-    }
-
-    private fun addTagChip(tag: String) {
-        currentTags.add(tag)
-        val chip = Chip(requireContext()).apply {
-            text = tag
-            isCloseIconVisible = true
-            setOnCloseIconClickListener {
-                currentTags.remove(tag)
-                binding.chipGroupTags.removeView(this)
-            }
-        }
-        binding.chipGroupTags.addView(chip)
-    }
-
-    // ==================== 日期选择 ====================
-
-    private fun showDatePicker(onDateSelected: (String) -> Unit) {
-        val picker = MaterialDatePicker.Builder.datePicker()
-            .setTitleText(getString(R.string.filter_air_date_title))
-            .build()
-
-        picker.addOnPositiveButtonClickListener { timestamp ->
-            // MaterialDatePicker uses midnight UTC; keep the API date stable in every region.
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
-                timeZone = TimeZone.getTimeZone("UTC")
-            }
-            onDateSelected(dateFormat.format(Date(timestamp)))
-        }
-        picker.show(childFragmentManager, "date_picker")
-    }
-
-    // ==================== 操作 ====================
-
-    private fun resetToDefault() {
-        restoreState(SearchFilterState.DEFAULT)
-        // 清除标签 ChipGroup
-        binding.chipGroupTags.removeAllViews()
-        currentTags.clear()
-        // 清除所有 range input
-        clearEditText(binding.rangeRating.root)
-        clearEditText(binding.rangeRatingCount.root)
-        clearEditText(binding.rangeRank.root)
-    }
-
-    private fun clearEditText(rangeView: View) {
-        val rangeBinding = ItemRangeInputBinding.bind(rangeView)
-        rangeBinding.etMin.text?.clear()
-        rangeBinding.etMax.text?.clear()
-    }
-
-    private fun applyFilter() {
-        val state = collectCurrentState() ?: return
-        setFragmentResult(
-            REQUEST_KEY,
-            bundleOf(RESULT_FILTER_STATE to state)
-        )
-        dismiss()
-    }
-
-    // ==================== Chip 工厂 ====================
-
-    private fun createStyledChip(text: String): Chip {
-        return Chip(requireContext()).apply {
-            this.text = text
+    private fun ChipGroup.addChoice(option: Any, label: Int) {
+        addView(Chip(context).apply {
+            text = getString(label)
+            tag = option
             isCheckable = true
             checkedIcon = null
             chipBackgroundColor = resources.getColorStateList(R.color.chip_bg_color, null)
             setTextColor(resources.getColorStateList(R.color.chip_text_color, null))
             chipStrokeColor = resources.getColorStateList(R.color.chip_stroke_color, null)
             chipStrokeWidth = resources.getDimension(R.dimen.chip_stroke_width)
+        })
+    }
+
+    private val ChipGroup.chips get() = children.filterIsInstance<Chip>()
+
+    private fun setupRanges() = with(binding) {
+        rangeRating.setup(R.string.filter_rating_min, R.string.filter_rating_max, decimal = true)
+        rangeRatingCount.setup(R.string.filter_rating_count_min, R.string.filter_rating_count_max)
+        rangeRank.setup(R.string.filter_rank_min, R.string.filter_rank_max)
+    }
+
+    private fun ItemRangeInputBinding.setup(minLabel: Int, maxLabel: Int, decimal: Boolean = false) {
+        tilMin.hint = getString(minLabel)
+        tilMax.hint = getString(maxLabel)
+        // 仅选择键盘，不装会把粘贴的 -1/1.5 静默变成 1/15 的 DigitsKeyListener。
+        val keyboard = if (decimal) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        else InputType.TYPE_CLASS_NUMBER
+        listOf(etMin, etMax).forEach { field ->
+            field.setRawInputType(keyboard)
+            field.doAfterTextChanged { clearRangeErrors(tilMin, tilMax) }
         }
     }
 
-    private fun createChoiceChip(text: String): Chip = createStyledChip(text)
+    private fun restoreState(state: SearchFilterState, tagInput: String = "") = with(binding) {
+        chipGroupSort.chips.first { it.tag == state.sort }.isChecked = true
+        chipGroupType.chips.forEach { it.isChecked = (it.tag as SubjectType) in state.types }
+        tvAllTypes.isVisible = state.types.isEmpty()
+        chipGroupNsfw.chips.first { it.tag == state.nsfw }.isChecked = true
 
-    private fun createFilterChip(text: String): Chip = createStyledChip(text)
+        etTag.setText(tagInput)
+        chipGroupTags.removeAllViews()
+        state.metaTags.forEach { addTagChip(it, ChipType.META_TAG) }
+        state.tags.forEach { addTagChip(it, ChipType.TAG) }
+        etDateStart.setText(state.airDateStart)
+        etDateEnd.setText(state.airDateEnd)
+        rangeRating.restore(state.rating)
+        rangeRatingCount.restore(state.ratingCount)
+        rangeRank.restore(state.rank)
+    }
+
+    private fun ItemRangeInputBinding.restore(range: RangeCondition) {
+        etMin.setText(range.min)
+        etMax.setText(range.max)
+    }
+
+    private fun ItemRangeInputBinding.readRange() = RangeCondition(etMin.text.toString(), etMax.text.toString())
+
+    private fun collectDraft(): SearchFilterState = with(binding) {
+        val tagChips = chipGroupTags.chips.map { it.tag as ActiveFilterChip }.toList()
+        SearchFilterState(
+            sort = chipGroupSort.chips.firstOrNull { it.isChecked }?.tag as? SortOption ?: SortOption.MATCH,
+            types = chipGroupType.chips.filter { it.isChecked }.map { it.tag as SubjectType }.toSet(),
+            tags = tagChips.filter { it.type == ChipType.TAG }.map { it.tagValue },
+            metaTags = tagChips.filter { it.type == ChipType.META_TAG }.map { it.tagValue },
+            airDateStart = etDateStart.text.toString(),
+            airDateEnd = etDateEnd.text.toString(),
+            rating = rangeRating.readRange(),
+            ratingCount = rangeRatingCount.readRange(),
+            rank = rangeRank.readRange(),
+            nsfw = chipGroupNsfw.chips.firstOrNull { it.isChecked }?.tag as? NsfwOption ?: NsfwOption.NO_FILTER
+        )
+    }
+
+    private fun setupTagInput() = with(binding) {
+        btnAddTag.setOnClickListener { addTag() }
+        etTag.doAfterTextChanged { tilTag.error = null }
+        etTag.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+            addTag()
+            true
+        }
+    }
+
+    private fun addTag() {
+        val tag = binding.etTag.text.toString().trim()
+        if (tag.isEmpty()) {
+            binding.etTag.text?.clear()
+            return
+        }
+        val issue = collectDraft().tagIssue(tag)
+        if (issue == null) addTagChip(tag, ChipType.TAG)
+        if (showTagIssue(issue)) binding.etTag.text?.clear()
+    }
+
+    /** 重复输入按已有标签处理；超长或超额必须先让用户修正，不能静默截断。 */
+    private fun showTagIssue(issue: TagIssue?): Boolean {
+        val message = when (issue) {
+            TagIssue.DUPLICATE -> {
+                Toast.makeText(requireContext(), R.string.filter_tag_duplicate, Toast.LENGTH_SHORT).show()
+                return true
+            }
+            TagIssue.TOO_MANY -> resources.getQuantityString(R.plurals.filter_tag_limit, MAX_USER_TAGS, MAX_USER_TAGS)
+            TagIssue.TOO_LONG -> resources.getQuantityString(R.plurals.filter_tag_too_long, MAX_TAG_LENGTH, MAX_TAG_LENGTH)
+            null -> return true
+        }
+        binding.tilTag.error = message
+        binding.etTag.requestFocus()
+        return false
+    }
+
+    private fun addTagChip(value: String, type: ChipType) {
+        binding.chipGroupTags.addView(Chip(requireContext()).apply {
+            tag = ActiveFilterChip(type, tagValue = value)
+            text = if (type == ChipType.META_TAG) {
+                getString(R.string.filter_value_format, getString(R.string.filter_meta_tag), value)
+            } else value
+            isCloseIconVisible = true
+            setOnCloseIconClickListener {
+                binding.chipGroupTags.removeView(this)
+                binding.tilTag.error = null
+            }
+        })
+    }
+
+    private fun setupDatePickers() {
+        for (key in listOf(DATE_START, DATE_END)) {
+            val field = if (key == DATE_START) binding.etDateStart else binding.etDateEnd
+            field.keyListener = null
+            field.isFocusable = true
+            field.showSoftInputOnFocus = false
+            field.setOnClickListener { showDatePicker(key) }
+            field.setOnLongClickListener { field.text?.clear(); true }
+            field.doAfterTextChanged { clearRangeErrors(binding.tilDateStart, binding.tilDateEnd) }
+            // 子 Fragment 会被框架恢复，但构建时注册的监听器不会。
+            @Suppress("UNCHECKED_CAST")
+            val restored = childFragmentManager.findFragmentByTag(key) as? MaterialDatePicker<Long>
+            restored?.bindSelection(key)
+        }
+    }
+
+    private fun showDatePicker(key: String) {
+        if (childFragmentManager.isStateSaved || childFragmentManager.findFragmentByTag(key) != null) return
+        val field = if (key == DATE_START) binding.etDateStart else binding.etDateEnd
+        val picker = MaterialDatePicker.Builder.datePicker()
+            .setTitleText(if (key == DATE_START) R.string.filter_date_start else R.string.filter_date_end)
+            .apply { parseFilterDate(field.text.toString())?.let { setSelection(it.time) } }
+            .build()
+        picker.bindSelection(key)
+        picker.showNow(childFragmentManager, key)
+    }
+
+    private fun MaterialDatePicker<Long>.bindSelection(key: String) {
+        clearOnPositiveButtonClickListeners()
+        addOnPositiveButtonClickListener { timestamp ->
+            val form = _binding ?: return@addOnPositiveButtonClickListener
+            val field = if (key == DATE_START) form.etDateStart else form.etDateEnd
+            field.setText(formatFilterDate(timestamp))
+        }
+    }
+
+    private fun clearRangeErrors(start: TextInputLayout, end: TextInputLayout) {
+        start.error = null
+        end.error = null
+    }
+
+    private fun showRangeIssue(
+        start: TextInputLayout,
+        end: TextInputLayout,
+        issue: RangeIssue?,
+        invalid: Int,
+        reversed: Int = R.string.filter_range_reversed
+    ): TextInputLayout? {
+        clearRangeErrors(start, end)
+        if (issue == null) return null
+        val target = if (issue == RangeIssue.INVALID_MIN) start else end
+        target.error = getString(if (issue == RangeIssue.REVERSED) reversed else invalid)
+        return target
+    }
+
+    private fun applyFilter() = with(binding) {
+        val state = collectDraft().normalized()
+        val pendingTag = etTag.text.toString().trim()
+        val tagIssue = state.tagIssue(pendingTag)
+        if (!showTagIssue(tagIssue)) return@with
+        val date = RangeCondition(state.airDateStart, state.airDateEnd)
+        val firstError = listOfNotNull(
+            showRangeIssue(tilDateStart, tilDateEnd, date.dateIssue(), R.string.filter_date_invalid, R.string.filter_date_reversed),
+            showRangeIssue(rangeRating.tilMin, rangeRating.tilMax, state.rating.ratingIssue(), R.string.filter_rating_invalid),
+            showRangeIssue(rangeRatingCount.tilMin, rangeRatingCount.tilMax, state.ratingCount.countIssue(), R.string.filter_rating_count_invalid),
+            showRangeIssue(rangeRank.tilMin, rangeRank.tilMax, state.rank.rankIssue(), R.string.filter_rank_invalid)
+        ).firstOrNull()
+        if (firstError != null) {
+            firstError.editText?.requestFocus()
+            firstError.post {
+                firstError.requestRectangleOnScreen(Rect(0, 0, firstError.width, firstError.height), true)
+            }
+            return@with
+        }
+        val result = if (pendingTag.isNotEmpty() && tagIssue == null) state.copy(tags = state.tags + pendingTag) else state
+        setFragmentResult(REQUEST_KEY, bundleOf(RESULT_FILTER_STATE to result))
+        dismiss()
+    }
 
     companion object {
         const val TAG = "SearchFilterBottomSheet"
         const val REQUEST_KEY = "search_filter_result"
         const val RESULT_FILTER_STATE = "filter_state"
         private const val ARG_FILTER_STATE = "arg_filter_state"
-        private const val MAX_TAGS = 10
-        private const val MAX_TAG_LENGTH = 30
+        private const val KEY_DRAFT = "filter_draft"
+        private const val KEY_TAG_INPUT = "filter_tag_input"
+        private const val DATE_START = "date_picker_start"
+        private const val DATE_END = "date_picker_end"
 
         fun newInstance(currentState: SearchFilterState): SearchFilterBottomSheet {
             return SearchFilterBottomSheet().apply {

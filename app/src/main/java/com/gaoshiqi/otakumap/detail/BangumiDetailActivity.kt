@@ -192,7 +192,7 @@ class BangumiDetailActivity : AppCompatActivity() {
         mBinding.bangumiTags.setTags(tagList)
         mBinding.bangumiTags.setOnTagClickListener(object : TagGroupView.OnTagClickListener {
             override fun onTagClick(tag: TagGroupView.Tag, position: Int) {
-                SearchActivity.startWithTag(this@BangumiDetailActivity, tag.text)
+                SearchActivity.startWithMetaTag(this@BangumiDetailActivity, tag.text)
             }
         })
     }

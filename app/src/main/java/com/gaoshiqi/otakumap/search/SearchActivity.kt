@@ -3,8 +3,6 @@ package com.gaoshiqi.otakumap.search
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.text.TextWatcher
 import android.text.Editable
 import android.view.KeyEvent
@@ -16,6 +14,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
@@ -54,17 +53,15 @@ class SearchActivity : AppCompatActivity() {
     private var isEditMode = false
 
     companion object {
-        private const val EXTRA_TAG = "extra_tag"
+        private const val EXTRA_META_TAG = "extra_tag"
 
-        /**
-         * 携带标签跳转搜索页，自动以该标签为筛选条件执行搜索
-         */
-        fun startWithTag(context: Context, tag: String) {
-            val intent = Intent(context, SearchActivity::class.java).apply {
-                putExtra(EXTRA_TAG, tag)
-            }
-            context.startActivity(intent)
+        /** 详情页展示的是公共标签，不是筛选面板里手动输入的普通标签。 */
+        fun startWithMetaTag(context: Context, tag: String) {
+            context.startActivity(metaTagIntent(context, tag))
         }
+
+        internal fun metaTagIntent(context: Context, tag: String): Intent =
+            Intent(context, SearchActivity::class.java).putExtra(EXTRA_META_TAG, tag.trim())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,7 +84,7 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun initView() {
-        if (mViewModel.state.value is SearchState.Idle && !intent.hasExtra(EXTRA_TAG)) {
+        if (mViewModel.state.value is SearchState.Idle && !intent.hasExtra(EXTRA_META_TAG)) {
             mBinding.searchBar.requestFocus()
         }
         mBinding.rvSearchResult.adapter = mAdapter
@@ -99,8 +96,11 @@ class SearchActivity : AppCompatActivity() {
         setupRecentViewsView()
         setupFilterButton()
 
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (mBinding.searchBar.hasFocus() && mViewModel.state.value is SearchState.Idle) {
+        mBinding.searchBar.postDelayed({
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                mBinding.searchBar.hasWindowFocus() && mBinding.searchBar.hasFocus() &&
+                mViewModel.state.value is SearchState.Idle
+            ) {
                 KeyboardUtils.showSoftKeyboard(this, mBinding.searchBar)
             }
         }, 300)
@@ -108,9 +108,13 @@ class SearchActivity : AppCompatActivity() {
 
     private fun setupFilterButton() {
         mBinding.ivFilter.setOnClickListener {
+            val manager = supportFragmentManager
+            if (manager.isStateSaved || manager.findFragmentByTag(SearchFilterBottomSheet.TAG) != null) {
+                return@setOnClickListener
+            }
             KeyboardUtils.hideSoftKeyboard(this, mBinding.searchBar)
             val bottomSheet = SearchFilterBottomSheet.newInstance(mViewModel.filterState.value)
-            bottomSheet.show(supportFragmentManager, SearchFilterBottomSheet.TAG)
+            bottomSheet.showNow(manager, SearchFilterBottomSheet.TAG)
         }
     }
 
@@ -119,10 +123,11 @@ class SearchActivity : AppCompatActivity() {
             SearchFilterBottomSheet.REQUEST_KEY,
             this
         ) { _, bundle ->
-            val filterState = bundle.getParcelable<SearchFilterState>(
-                SearchFilterBottomSheet.RESULT_FILTER_STATE
+            val filters = BundleCompat.getParcelable(
+                bundle, SearchFilterBottomSheet.RESULT_FILTER_STATE, SearchFilterState::class.java
             ) ?: return@setFragmentResultListener
-            mViewModel.handleIntent(SearchIntent.UpdateFilter(filterState))
+            if (isEditMode) exitEditMode()
+            mViewModel.handleIntent(SearchIntent.UpdateFilter(currentInput(), filters))
         }
     }
 
@@ -131,9 +136,9 @@ class SearchActivity : AppCompatActivity() {
      * 设置标签筛选条件并自动触发搜索
      */
     private fun handleTagIntent() {
-        val tag = intent.getStringExtra(EXTRA_TAG) ?: return
-        val filterState = SearchFilterState.DEFAULT.copy(tags = listOf(tag))
-        mViewModel.handleIntent(SearchIntent.UpdateFilter(filterState))
+        val tag = intent.getStringExtra(EXTRA_META_TAG)?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        val filters = SearchFilterState.DEFAULT.copy(metaTags = listOf(tag))
+        mViewModel.handleIntent(SearchIntent.UpdateFilter("", filters))
     }
 
     private fun setupHistoryView() {
@@ -281,14 +286,16 @@ class SearchActivity : AppCompatActivity() {
         })
     }
 
+    private fun currentInput(): String = mBinding.searchBar.text.toString().trim()
+
     private fun performSearch() {
-        val query = mBinding.searchBar.text?.toString()?.trim()
+        val query = currentInput()
         val hasFilter = mViewModel.filterState.value.hasActiveFilters()
-        if (!query.isNullOrBlank() || hasFilter) {
+        if (query.isNotEmpty() || hasFilter) {
             if (isEditMode) {
                 exitEditMode()
             }
-            mViewModel.handleIntent(SearchIntent.Search(query ?: ""))
+            mViewModel.handleIntent(SearchIntent.Search(query))
             mBinding.searchBar.clearFocus()
             KeyboardUtils.hideSoftKeyboard(this, mBinding.searchBar)
         } else {
@@ -308,10 +315,16 @@ class SearchActivity : AppCompatActivity() {
                 val layoutManager = recyclerView.layoutManager as LinearLayoutManager
                 val lastVisibleItem = layoutManager.findLastVisibleItemPosition()
                 val totalItemCount = layoutManager.itemCount
-                if (mViewModel.state.value is SearchState.Success && totalItemCount > 0 &&
+                val page = mViewModel.state.value as? SearchState.Success ?: return
+                if (page.hasMore && totalItemCount > 0 && lastVisibleItem != RecyclerView.NO_POSITION &&
                     lastVisibleItem >= totalItemCount - 2
                 ) {
-                    mViewModel.handleIntent(SearchIntent.LoadMore)
+                    // Never notify the adapter while RecyclerView is dispatching a scroll/layout.
+                    recyclerView.post {
+                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && mViewModel.state.value === page) {
+                            mViewModel.handleIntent(SearchIntent.LoadMore)
+                        }
+                    }
                 }
             }
         })
@@ -339,7 +352,7 @@ class SearchActivity : AppCompatActivity() {
                 is SearchState.Error -> {
                     mBinding.rvSearchResult.visibility = View.GONE
                     mBinding.loadingStateView.showError(state.error.text(this)) {
-                        performSearch()
+                        mViewModel.handleIntent(SearchIntent.Retry)
                     }
                 }
                 SearchState.Idle -> {
@@ -354,7 +367,7 @@ class SearchActivity : AppCompatActivity() {
                     if (mAdapter.itemCount == 0) mAdapter.setData(state.data)
                     hideLoading()
                     mBinding.retryBar.showRetry(state.error) {
-                        mViewModel.handleIntent(SearchIntent.LoadMore)
+                        mViewModel.handleIntent(SearchIntent.Retry)
                     }
                 }
                 SearchState.Loading -> {
@@ -409,7 +422,7 @@ class SearchActivity : AppCompatActivity() {
                 }
                 isCloseIconVisible = true
                 setOnCloseIconClickListener {
-                    mViewModel.handleIntent(SearchIntent.RemoveFilterChip(filterChip))
+                    mViewModel.handleIntent(SearchIntent.RemoveFilterChip(currentInput(), filterChip))
                 }
                 textSize = 12f
             }

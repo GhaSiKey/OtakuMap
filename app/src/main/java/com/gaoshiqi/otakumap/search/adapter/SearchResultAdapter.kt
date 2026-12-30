@@ -122,11 +122,12 @@ class SearchResultViewHolder(val view: View) : RecyclerView.ViewHolder(view) {
     private fun bindTags(data: SearchSubject) {
         tagContainer.removeAllViews()
 
-        val topTags = data.tags
-            ?.sortedByDescending { it.count ?: 0 }
-            ?.take(MAX_TAGS)
+        val topTags = data.tags.orEmpty().filterNotNull()
+            .filter { !it.name.isNullOrBlank() }
+            .sortedByDescending { it.count ?: 0 }
+            .take(MAX_TAGS)
 
-        if (topTags.isNullOrEmpty()) {
+        if (topTags.isEmpty()) {
             tagContainer.visibility = View.GONE
             return
         }

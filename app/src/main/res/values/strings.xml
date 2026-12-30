@@ -288,6 +288,13 @@
     <string name="filter_sort_rank">Rank</string>
     <string name="filter_sort_score">Score</string>
     <string name="filter_type_title">Subject Type</string>
+    <string name="filter_all_types">All types</string>
+    <string name="filter_meta_tag">Public tag</string>
+    <string name="filter_date_invalid">Enter a valid date in YYYY-MM-DD format.</string>
+    <string name="filter_date_reversed">The end date cannot be before the start date.</string>
+    <string name="filter_rating_count_invalid">Enter a whole number from 0 to 2147483647.</string>
+    <string name="filter_rank_invalid">Enter a whole number from 1 to 2147483647.</string>
+    <string name="filter_range_reversed">The upper bound must not be less than the lower bound.</string>
     <string name="filter_tag_title">Tags</string>
     <string name="filter_tag_hint">Enter tag</string>
     <string name="filter_tag_add">Add</string>
