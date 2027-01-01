@@ -1,149 +1,40 @@
-# Google Play 上架准备清单
+# OtakuMap · Google Play 提交前检查
 
-## 项目信息
-- **应用名称**: 圣地巡礼 (OtakuMap)
-- **包名**: com.gaoshiqi.otakumap
-- **当前版本**: versionCode=7, versionName="1.6.0"
-- **最低 SDK**: 24 (Android 7.0)
-- **目标 SDK**: 36 (Android 16)
+[开发文档](docs/README.md) · [回归指南](docs/testing.md) · [更新记录](CHANGELOG.md)
 
----
+这是一份可重复使用的检查模板，不是某个版本的审核记录。每次发布复制后填写。下列项目包含工程建议，不代表全部都是平台硬性要求；以提交时的 [Play Console](https://play.google.com/console/) 和[开发者政策](https://play.google.com/about/developer-content-policy/)为准。
 
-## P0 - 必须完成 (Google Play 强制要求)
+## 先区分已有实现与发布验证
 
-### 1. 隐私政策
-- [ ] 创建隐私政策网页/页面
-- [ ] 在设置页面添加隐私政策入口
-- [ ] 在 Play Console 填写隐私政策 URL
-- **相关文件**: `app/src/main/java/com/gaoshiqi/otakumap/homepage/SettingsFragment.kt`
+| 仓库中已有 | 每次仍需独立确认 |
+|---|---|
+| [应用版本配置](app/build.gradle.kts)：包名 `com.gaoshiqi.otakumap` | 目标渠道版本代码未使用；候选包实际版本、最低系统和目标 SDK 符合预期。 |
+| [隐私入口](app/src/main/java/com/gaoshiqi/otakumap/homepage/SettingsFragment.kt)与[中](docs/PRIVACY_POLICY.md)、[英](docs/PRIVACY_POLICY_EN.md)文政策 | [实际链接](app/src/main/res/values/config.xml)无需登录可读，与控制台一致。仓库有 Markdown 不等于网页已上线。 |
+| [应用清单](app/src/main/AndroidManifest.xml)禁用明文流量、移除广告标识相关权限 | 检查最终合并清单、第三方 SDK 行为与实际数据流，不能仅看源码声明。 |
+| [Firebase 集成](app/build.gradle.kts)及[崩溃页面记录](app/src/main/java/com/gaoshiqi/otakumap/BangumiApplication.kt) | 确认正式项目、事件接收、数据披露与留存设置。 |
+| 已有中英文资源、侧栏布局与窗口测试 | 对本次候选包重做设备和语言验收。 |
 
-### 2. 数据安全声明
-- [ ] 在 Play Console 填写数据安全表单
-- [ ] 声明收集的数据类型:
-  - 位置信息 (地图功能)
-  - 本地存储数据 (收藏)
-- [ ] 声明第三方 SDK 数据收集 (Google Maps)
+## 1. 版本与签名
 
-### 3. 签名配置
-- [ ] 生成 Release 签名密钥 (keystore)
-- [ ] 在 `app/build.gradle.kts` 配置 signingConfigs
-- [ ] 启用 Google Play App Signing
-- **相关文件**: `app/build.gradle.kts`
+- [ ] 记录候选提交、版本名、版本代码、发布轨道和构建环境。检查依赖及原生库与目标系统的兼容性。
+- [ ] 核对应用签名与上传证书，更新已有应用时沿用正确的签名链。不要把密钥、口令或个人配置提交到仓库。
+- [ ] 使用受控签名流程生成并验证 Release AAB。`./gradlew :app:bundleRelease` 是构建任务，不保证已签名。GitHub 附件和 Debug APK 不代替商店包。
+- [ ] 检查实际分发包不可调试，排除不应发布的测试页面、测试资源和开发工具。使用商店分发证书核对 Maps 的包名、证书与 API 限制。
+- [ ] 如启用 R8 或资源压缩，复测反序列化、数据库、图片、地图和相机，并确认崩溃映射文件与版本匹配。
 
-### 4. 敏感数据安全
-- [x] 移除 Bangumi Next Bearer Token（1.6.0）：trending / comments 为公开接口，无需认证
-- [ ] 在 https://next.bgm.tv/demo/access-token 撤销曾经泄露的旧 Token（Git 历史中仍可见）
+## 2. 隐私与内容
 
----
+- [ ] 从应用设置和匿名浏览器分别打开隐私政策，检查正文、联系渠道、数据删除方式与商店链接。不能只看 HTTP 状态码。
+- [ ] 核对相机授权、系统选图、旧系统存储权限、拒绝授权和主动导出。区分作品取景地坐标与用户设备位置；展示地图不等于读取 GPS。
+- [ ] 按当前数据流核对数据安全表单：本地收藏与历史、发送给第三方的搜索条件、地图请求、Crashlytics 和 Analytics 等分别评估。核实广告标识、目标受众、广告、内容分级及访问说明。
+- [ ] 检查[备份规则](app/src/main/res/xml/backup_rules.xml)和[数据迁移规则](app/src/main/res/xml/data_extraction_rules.xml)的实际效果。文件存在不代表已经排除照片或数据库。
+- [ ] 确认依赖、数据来源、截图、图标与宣传素材的使用条件。检查最终产物中无私人长期凭据。
 
-## P1 - 强烈建议 (提升审核通过率)
+## 3. 候选包与上架
 
-### 5. 网络安全配置
-- [x] 关闭明文流量：已在 Debug、Release APK 中检查 `android:usesCleartextTraffic="false"`。
-- [x] 三个 Retrofit 客户端均使用 HTTPS；Glide 在网络加载前升级 `http://lain.bgm.tv/` 旧链接。
-- [ ] 发版真机抽查：每日放送、历史收藏、角色大图、图片保存和对比拍照；不为纯 HTTP 图片或视频恢复全局明文权限。
-- **相关文件**: `app/src/main/AndroidManifest.xml`、`app/src/main/java/com/gaoshiqi/otakumap/glide/BangumiImageLoaderFactory.kt`
+- [ ] 按[回归矩阵](docs/testing.md)记录通过、失败、跳过和未测项。覆盖新装、同渠道旧版升级、收藏与照片保留、弱网重试及前后台切换。
+- [ ] 在内部测试轨道核对应用启动、地图底图、图片、搜索、对比拍照和分享或导出路径；检查预发布报告。涉及真实设备和相册须先获授权。
+- [ ] 准备图标、功能图、手机及适用的大屏截图、简短与完整介绍、多语言更新说明和支持渠道。尺寸、数量按当期控制台校验。
+- [ ] 核对地区、轨道、上线比例、审核状态与发布授权。上线后记录实际可下载版本，观察崩溃与 ANR；异常时暂停扩大范围并评估修复版。
 
-### 6. 代码混淆
-- [ ] 启用 R8 混淆: `isMinifyEnabled = true`
-- [ ] 配置 ProGuard 规则 (Retrofit, Glide, Room, Google Maps)
-- **相关文件**:
-  - `app/build.gradle.kts`
-  - `app/proguard-rules.pro`
-
-### 7. 版本号同步
-- [x] 更新 versionCode 和 versionName：1.6.0（7）
-- **相关文件**: `app/build.gradle.kts:26-27`
-
----
-
-## P2 - 建议完成 (提升应用质量)
-
-### 8. 崩溃报告工具
-- [ ] 集成 Firebase Crashlytics
-- [ ] 配置 Firebase 项目
-- [ ] 添加崩溃上报初始化代码
-
-### 9. 应用内更新
-- [ ] 集成 Google Play In-App Updates API
-- [ ] 或自建版本检查接口
-
-### 10. 数据备份规则
-- [ ] 配置 `backup_rules.xml`
-- [ ] 配置 `data_extraction_rules.xml`
-- **相关文件**:
-  - `app/src/main/res/xml/backup_rules.xml`
-  - `app/src/main/res/xml/data_extraction_rules.xml`
-
----
-
-## P3 - 可选优化
-
-### 11. 多语言支持
-- [x] 默认英文资源 `values/` 和中文资源 `values-zh/`，含相机、相册和收藏操作语义。
-- [ ] 真实设备检查大字号、TalkBack、中英文长文本和相机权限对话框。
-- [ ] 添加日文资源 `values-ja/strings.xml`
-
-### 12. 大屏/平板适配
-- [ ] 添加平板布局 `layout-sw600dp/`
-- [ ] 测试横屏显示
-
-### 13. 无障碍支持
-- [ ] 为图片添加 contentDescription
-- [ ] 确保触摸目标足够大 (48dp)
-
----
-
-## 应用商店素材准备
-
-### 必需素材
-- [ ] 应用图标 512x512 PNG
-- [ ] 功能图片 1024x500 PNG/JPG
-- [ ] 手机截图 (至少 2 张, 建议 4-8 张)
-- [ ] 应用简短描述 (80 字以内)
-- [ ] 应用完整描述
-
-### 可选素材
-- [ ] 平板截图
-- [ ] 宣传视频 (YouTube)
-
----
-
-## 关键文件路径
-
-| 文件 | 路径 |
-|------|------|
-| 主配置 | `app/build.gradle.kts` |
-| AndroidManifest | `app/src/main/AndroidManifest.xml` |
-| 设置页面 | `app/src/main/java/com/gaoshiqi/otakumap/homepage/SettingsFragment.kt` |
-| ProGuard 规则 | `app/proguard-rules.pro` |
-| 备份规则 | `app/src/main/res/xml/backup_rules.xml` |
-| 数据提取规则 | `app/src/main/res/xml/data_extraction_rules.xml` |
-| NextClient | `app/src/main/java/com/gaoshiqi/otakumap/data/api/NextClient.kt` |
-| 字符串资源 | `app/src/main/res/values/strings.xml` |
-
----
-
-## 当前发现的安全问题
-
-| 问题 | 严重程度 | 位置 |
-|------|---------|------|
-| Bearer Token 硬编码 | 已移除（需撤销旧 Token） | `NextClient.kt` |
-| 明文 HTTP | 已禁用 | `app/src/main/AndroidManifest.xml` |
-| 代码未混淆 | 中 | `build.gradle.kts` |
-| 备份规则未配置 | 低 | `backup_rules.xml` |
-
----
-
-## 使用的第三方 SDK (需在数据安全声明中披露)
-
-| SDK | 版本 | 用途 |
-|-----|------|------|
-| Google Play Services Maps | 19.2.0 | 地图显示 |
-| Retrofit | 2.11.0 | 网络请求 |
-| Glide | 4.16.0 | 图片加载 |
-| Room | 2.7.2 | 本地数据库 |
-
----
-
-*文档生成日期: 2025-12-06*
+应用内更新、增加语言、宣传视频等按产品规划单独评估，不作为本清单默认阻塞项。

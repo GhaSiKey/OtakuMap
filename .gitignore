@@ -14,11 +14,13 @@
 .cxx
 local.properties
 /CLAUDE.md
+/AGENTS.md
 /.idea/copilot.data.migration.ask2agent.xml
-/.kiro/
 /.claude/
-# docs 下除 PRIVACY 外均不纳入版本控制
+# docs 默认仅本地使用；公开文档逐项列入白名单
 /docs/*
+!/docs/README.md
+!/docs/testing.md
 !/docs/PRIVACY_POLICY.md
 !/docs/PRIVACY_POLICY_EN.md
 # Firebase
